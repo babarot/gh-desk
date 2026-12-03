@@ -589,7 +589,7 @@ func (m *Model) paneBody(p model.PR, n *model.Notification, e *entry[[]diff.File
 		}
 	}
 	if mi, ok := m.cache.info[p.Key]; ok && p.State == model.StateOpen {
-		d := plan.ForMerge(mi, p, m.viewer, m.set.Plan)
+		d := plan.ForMerge(mi, p, m.viewer, m.set.Plan, false)
 		meta.add("  "+st.muted.Render("merge:")+" "+m.stepStyle(d.Step).Render(m.mergeHow(d)), "")
 	}
 	top := []string{meta.text}

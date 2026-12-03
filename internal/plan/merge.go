@@ -317,9 +317,11 @@ func OwnOrBot(pr model.PR, viewer string) bool {
 // when the viewer has to. Another person's draft is left: the author has
 // said it is not ready. It is called again with fresh information before each
 // write, so what it decided when the user said yes is checked against what
-// is true when it acts.
-func ForMerge(mi model.MergeInfo, pr model.PR, viewer string, set Settings) Decision {
-	d := forMerge(mi, pr, viewer, set)
+// is true when it acts. With includeFailing, a job that failed without
+// being one GitHub blocks on does not stop it (ADR-132); a failing check
+// GitHub blocks on still does.
+func ForMerge(mi model.MergeInfo, pr model.PR, viewer string, set Settings, includeFailing bool) Decision {
+	d := forMerge(mi, pr, viewer, set, includeFailing)
 	switch d.Step {
 	case StepMerge, StepEnqueue, StepAutoMerge, StepUpdate, StepRecheck:
 		if mi.Stacked && mi.BaseRef != mi.StackBase {
@@ -337,7 +339,7 @@ func ForMerge(mi model.MergeInfo, pr model.PR, viewer string, set Settings) Deci
 	return d
 }
 
-func forMerge(mi model.MergeInfo, pr model.PR, viewer string, set Settings) Decision {
+func forMerge(mi model.MergeInfo, pr model.PR, viewer string, set Settings, includeFailing bool) Decision {
 	d := Decision{Notes: notes(mi, set)}
 	skip := func(why string) Decision {
 		d.Step, d.Reason, d.Ready, d.Approve, d.Method, d.Admin, d.AdminLater = StepSkip, why, false, false, "", false, false
@@ -367,7 +369,7 @@ func forMerge(mi model.MergeInfo, pr model.PR, viewer string, set Settings) Deci
 	if Failing(mi) {
 		return skip("checks failing")
 	}
-	if failed := FailedJobs(mi); len(failed) > 0 {
+	if failed := FailedJobs(mi); len(failed) > 0 && !includeFailing {
 		return skip("a job failed: " + failed[0])
 	}
 	// Jobs at work, required or not, are waited for before any merge: the

@@ -1167,6 +1167,50 @@ func TestHeadMovedIsNotSent(t *testing.T) {
 	}
 }
 
+// A merge stopped only by a job GitHub does not block on, such as a
+// workflow that could not start, is left out until f lets it in, and goes
+// with that said to the runner (ADR-132).
+func TestMergeIncludesFailingJobs(t *testing.T) {
+	f := fixture()
+	f.info = map[model.PRKey]func(*model.MergeInfo){
+		key("acme", "api", 12): func(mi *model.MergeInfo) {
+			mi.MergeState, mi.RunsRead = model.MergeClean, true
+			mi.Runs = []model.WorkflowRun{{Name: "PR Labeler", Status: model.RunCompleted, Conclusion: "STARTUP_FAILURE"}}
+		},
+	}
+	m, r := startWith(t, f, keymap.Default())
+	press(m, "M")
+	if s := screen(m); !strings.Contains(s, "a job failed: PR Labeler") || !strings.Contains(s, "1 with failing jobs that are not required are left out · f to change") {
+		t.Fatalf("popup does not offer to include it:\n%s", s)
+	}
+	// The key is drawn as every key hint is, not sunk in the dim line.
+	if raw, _ := m.render(); !strings.Contains(raw, m.st.key.Render("f")+m.st.dim.Render(" to change")) {
+		t.Errorf("f is not drawn as a key in the popup")
+	}
+	press(m, "f")
+	if s := screen(m); !strings.Contains(s, "are included · f to change") || !strings.Contains(s, "approve → merge now") {
+		t.Fatalf("f did not let it in:\n%s", s)
+	}
+	press(m, "y")
+	if len(r.items) != 1 || len(r.items[0]) != 1 || !r.items[0][0].IncludeFailing {
+		t.Fatalf("batches = %+v", r.items)
+	}
+}
+
+// Without a failed job to let in, f does nothing in a merge popup.
+func TestMergeWithoutFailingJobsHasNoIncludeKey(t *testing.T) {
+	f := fixture()
+	m, r := startWith(t, f, keymap.Default())
+	press(m, "M")
+	if strings.Contains(screen(m), "to change") {
+		t.Fatalf("popup offers a key it has no use for:\n%s", screen(m))
+	}
+	press(m, "f", "y")
+	if len(r.items) != 1 || r.items[0][0].IncludeFailing {
+		t.Fatalf("batches = %+v", r.items)
+	}
+}
+
 func TestMarkReady(t *testing.T) {
 	f := fixture()
 	draft := key("acme", "web", 7)

@@ -15,6 +15,7 @@ import (
 	"github.com/babarot/gh-desk/internal/model"
 	"github.com/babarot/gh-desk/internal/plan"
 	"github.com/babarot/gh-desk/internal/runner"
+	"github.com/babarot/gh-desk/internal/tui/keymap"
 )
 
 // bulk is the confirm popup of a review, a merge or a ready for review, of
@@ -106,6 +107,22 @@ func (b *bulk) atWork() int {
 	n := 0
 	for _, it := range b.items {
 		if it.ok && plan.JobsRunning(it.mi, plan.Trigger{}, time.Time{}) {
+			n++
+		}
+	}
+	return n
+}
+
+// jobsFailed counts, in a merge, the pull requests read that only jobs
+// GitHub does not block on stopped: those including failing ones lets in
+// (ADR-132).
+func (b *bulk) jobsFailed() int {
+	if b.kind != runner.Merge {
+		return 0
+	}
+	n := 0
+	for _, it := range b.items {
+		if it.ok && plan.OnlyJobsFailed(it.mi) {
 			n++
 		}
 	}
@@ -402,7 +419,7 @@ func (m *Model) decideBulk() {
 				it.d.Step = plan.StepSkip
 			}
 		default:
-			it.d = plan.ForMerge(it.mi, it.pr, m.viewer, m.set.Plan)
+			it.d = plan.ForMerge(it.mi, it.pr, m.viewer, m.set.Plan, b.includeFailing)
 			switch it.d.Step {
 			case plan.StepWait, plan.StepUpdate, plan.StepAutoMerge:
 				it.noWait = !m.set.CanWait
@@ -426,6 +443,13 @@ func (m *Model) bulkSpec() popupSpec {
 	// While the comment has the focus the popup has no keys of its own: a
 	// letter is typed, and none confirms (ADR-066).
 	writing := text != nil && text.focused
+	if b.jobsFailed() > 0 && !b.loading {
+		own = append(own, ownKey{action: "include_failing", hide: true, run: func() tea.Cmd {
+			b.includeFailing = !b.includeFailing
+			m.decideBulk()
+			return nil
+		}})
+	}
 	if b.approves() && !b.loading && !writing {
 		own = append(own, ownKey{action: "include_failing", hide: true, run: func() tea.Cmd {
 			b.includeFailing = !b.includeFailing
@@ -701,6 +725,11 @@ func (m *Model) renderBulk() []string {
 	prose := func(s styleFn, text string) {
 		lines = append(lines, wrapped(s, text, inner)...)
 	}
+	// keyed is a dim line that tells a key of the popup's own: the key is
+	// drawn as every key hint is, so it does not sink into the line.
+	keyed := func(before string, action keymap.Action, after string) {
+		lines = append(lines, hang("", st.dim.Render(safeLine(before))+st.key.Render(m.firstKey(action))+st.dim.Render(safeLine(after)), inner)...)
+	}
 	if slices.ContainsFunc(b.items, bulkItem.lockedOut) {
 		prose(st.peach, "Merges that wait are locked by "+m.lockedHolder()+". Quit it and press "+m.firstKey("merge")+
 			" again to wait here, or merge once the checks pass.")
@@ -735,19 +764,26 @@ func (m *Model) renderBulk() []string {
 	if queue {
 		prose(st.dim, "The merge queue merges after its own checks, by the method its settings name.")
 	}
+	if n := b.jobsFailed(); n > 0 && !b.loading {
+		state := "left out"
+		if b.includeFailing {
+			state = "included"
+		}
+		keyed(fmt.Sprintf("%d with failing jobs that are not required are %s · ", n, state), "include_failing", " to change")
+	}
 	if b.approves() && failing > 0 && !b.loading {
 		state := "left out"
 		if b.includeFailing {
 			state = "included"
 		}
-		prose(st.dim, fmt.Sprintf("%d with failing checks are %s · %s to change", failing, state, m.firstKey("include_failing")))
+		keyed(fmt.Sprintf("%d with failing checks are %s · ", failing, state), "include_failing", " to change")
 	}
 	if n := b.atWork(); b.approves() && n > 0 && !b.loading {
 		switch {
 		case b.waitJobs:
-			prose(st.dim, fmt.Sprintf("%d with checks still running are approved once they pass · %s to approve now", n, m.firstKey("wait_for_checks")))
+			keyed(fmt.Sprintf("%d with checks still running are approved once they pass · ", n), "wait_for_checks", " to approve now")
 		default:
-			prose(st.dim, fmt.Sprintf("%d with checks still running are approved now · %s to wait for the checks", n, m.firstKey("wait_for_checks")))
+			keyed(fmt.Sprintf("%d with checks still running are approved now · ", n), "wait_for_checks", " to wait for the checks")
 		}
 	}
 	switch {

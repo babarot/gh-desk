@@ -363,8 +363,9 @@ type Pending struct {
 	// Kind is what is waited for: a merge when empty, or an approval
 	// asked to wait for the jobs.
 	Kind PendingKind `json:"kind,omitempty"`
-	// IncludeFailing is set on an approval the user let in although a
-	// check failed: a job that fails while it waits does not stop it.
+	// IncludeFailing is set on an approval or a merge the user let in
+	// although a check failed: a job that fails while it waits does not
+	// stop it, unless GitHub blocks a merge on it (ADR-132).
 	IncludeFailing bool `json:"include_failing,omitempty"`
 	// Auto is set on an approval a rule asked for, judged again as one
 	// when it goes on (ADR-093).

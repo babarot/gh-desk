@@ -102,7 +102,7 @@ func TestForMerge(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			d := ForMerge(tt.mi(), tt.pr, "me", set)
+			d := ForMerge(tt.mi(), tt.pr, "me", set, false)
 			if d.Step != tt.step || d.Approve != tt.approve || d.Method != tt.method || (tt.reason != "" && d.Reason != tt.reason) {
 				t.Errorf("ForMerge = %+v; want step %s approve %v method %s reason %q", d, tt.step, tt.approve, tt.method, tt.reason)
 			}
@@ -151,7 +151,7 @@ func TestForMergeQueue(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			d := ForMerge(tt.mi(), human, "me", set)
+			d := ForMerge(tt.mi(), human, "me", set, false)
 			if d.Step != tt.step || d.Approve != tt.approve || !d.Queue || (tt.reason != "" && d.Reason != tt.reason) {
 				t.Errorf("ForMerge = %+v; want step %s approve %v reason %q", d, tt.step, tt.approve, tt.reason)
 			}
@@ -195,7 +195,7 @@ func TestForMergeAsAdmin(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			d := ForMerge(tt.mi, tt.pr, "me", set)
+			d := ForMerge(tt.mi, tt.pr, "me", set, false)
 			if d.Step != tt.step || d.Admin != tt.admin {
 				t.Errorf("ForMerge = %+v; want step %s admin %v", d, tt.step, tt.admin)
 			}
@@ -208,12 +208,12 @@ func TestForMergeAsAdmin(t *testing.T) {
 		})
 	}
 	failing := blocked(true, model.Check{Name: "build", State: model.CheckFailure, Required: true})
-	if d := ForMerge(failing, model.PR{Author: "me"}, "me", set); d.Step != StepSkip || d.Admin {
+	if d := ForMerge(failing, model.PR{Author: "me"}, "me", set, false); d.Step != StepSkip || d.Admin {
 		t.Errorf("failing: %+v", d)
 	}
 	draft := blocked(true, passed)
 	draft.Draft, draft.MergeState = true, model.MergeDraft
-	if d := ForMerge(draft, model.PR{Author: "me"}, "me", set); !d.Ready || d.Step != StepWait || d.Admin || !d.AdminLater || !strings.Contains(d.Reason, "as admin") {
+	if d := ForMerge(draft, model.PR{Author: "me"}, "me", set, false); !d.Ready || d.Step != StepWait || d.Admin || !d.AdminLater || !strings.Contains(d.Reason, "as admin") {
 		t.Errorf("own draft: %+v", d)
 	}
 }
@@ -240,7 +240,7 @@ func TestForMergeDraft(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			d := ForMerge(tt.mi, tt.pr, "me", set)
+			d := ForMerge(tt.mi, tt.pr, "me", set, false)
 			if !d.Ready || d.Step != tt.step || d.Approve != tt.approve || d.Method != model.MethodMerge {
 				t.Errorf("ForMerge = %+v; want ready, step %s approve %v", d, tt.step, tt.approve)
 			}
@@ -253,13 +253,13 @@ func TestForMergeDraft(t *testing.T) {
 	}
 	failing := draft(false)
 	failing.Rollup = model.CheckFailure
-	if d := ForMerge(failing, model.PR{Author: "me"}, "me", set); d.Step != StepSkip || d.Ready {
+	if d := ForMerge(failing, model.PR{Author: "me"}, "me", set, false); d.Step != StepSkip || d.Ready {
 		t.Errorf("failing draft: %+v", d)
 	}
 	// One that conflicts is left a draft.
 	dirty := draft(false)
 	dirty.MergeState = model.MergeDirty
-	if d := ForMerge(dirty, model.PR{Author: "me"}, "me", set); d.Step != StepSkip || d.Ready || d.Reason != "conflicts" {
+	if d := ForMerge(dirty, model.PR{Author: "me"}, "me", set, false); d.Step != StepSkip || d.Ready || d.Reason != "conflicts" {
 		t.Errorf("conflicting draft: %+v", d)
 	}
 }
@@ -279,7 +279,7 @@ func TestForMergeNotes(t *testing.T) {
 	mi.Repo.AutoMerge = true
 	mi.Files = []string{".github/workflows/ci.yaml", "main.go", ".github/workflows/release.yaml"}
 	mi.Checks = []model.Check{{Name: "lint", State: model.CheckFailure}}
-	d := ForMerge(mi, model.PR{Author: "renovate", AuthorIsBot: true}, "me", set)
+	d := ForMerge(mi, model.PR{Author: "renovate", AuthorIsBot: true}, "me", set, false)
 	all := strings.Join(d.Notes, "\n")
 	for _, want := range []string{"changes .github/workflows/*", "not required failed: lint"} {
 		if !strings.Contains(all, want) {

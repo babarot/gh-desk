@@ -196,7 +196,8 @@ type Item struct {
 	Wait bool
 	// IncludeFailing is set when the user let in pull requests whose
 	// checks failed: a job that fails while the approval waits does not
-	// stop it.
+	// stop it, nor does a job that failed or fails stop a merge, unless
+	// GitHub blocks on it (ADR-132).
 	IncludeFailing bool
 	// Auto is set on an approval a rule asked for, without a confirm: a
 	// draft, a head whose approval a person dismissed and a pull request
@@ -826,7 +827,7 @@ func (j *job) save() bool {
 	}
 	j.pend.Key, j.pend.ID, j.pend.Head = j.it.PR.Key, j.it.PR.ID, j.head
 	j.pend.Author, j.pend.AuthorIsBot = j.it.PR.Author, j.it.PR.AuthorIsBot
-	j.pend.AutoMerge = j.it.AutoMerge
+	j.pend.AutoMerge, j.pend.IncludeFailing = j.it.AutoMerge, j.it.IncludeFailing
 	j.pend.Approved = j.pend.Approved || j.approved
 	if err := j.store.Put(j.pend); err != nil {
 		j.log.Warn("could not record the pending merge", "err", err.Error())
@@ -1252,7 +1253,7 @@ func (j *job) decide() (model.MergeInfo, plan.Decision, bool) {
 			}
 			continue
 		}
-		d := plan.ForMerge(mi, j.it.PR, j.r.opt.Viewer, j.r.opt.Settings)
+		d := plan.ForMerge(mi, j.it.PR, j.r.opt.Viewer, j.r.opt.Settings, j.it.IncludeFailing)
 		j.stacked = mi.Stacked
 		j.log.Debug("decided", logging.KeyStep, string(d.Step), logging.KeyMergeState, string(mi.MergeState), "approve", d.Approve)
 		if j.unseen(d) {

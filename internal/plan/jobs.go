@@ -110,6 +110,13 @@ func FailedJobs(mi model.MergeInfo) []string {
 	return out
 }
 
+// OnlyJobsFailed reports whether a merge is stopped only by jobs that
+// failed without being checks GitHub blocks on: what including failing ones
+// lets a merge past (ADR-132).
+func OnlyJobsFailed(mi model.MergeInfo) bool {
+	return !Failing(mi) && len(FailedJobs(mi)) > 0
+}
+
 // AfterJobs is an approval the user asked to wait for the jobs: a wait
 // while they are at work, and a skip when one failed, unless failing ones
 // were let in. Any other decision is kept.

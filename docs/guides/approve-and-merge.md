@@ -18,7 +18,7 @@ Marking a draft ready and turning a pull request back into a draft are the write
 
 For each pull request, gh-desk decides the steps from what is true when it acts. Marking a draft ready and approving go first, one after the other; then it reads the pull request again and decides the rest, and decides again after each write that follows:
 
-- wait for the jobs at work on the pull request, required or not: its check runs and GitHub Actions workflow runs, for up to `checks.wait_timeout`. A job that fails stops the merge. Right after you confirm, after a draft is marked ready, and after its branch is updated, gh-desk also waits a little for workflows that have not shown yet
+- wait for the jobs at work on the pull request, required or not: its check runs and GitHub Actions workflow runs, for up to `checks.wait_timeout`. A job that fails stops the merge, unless failing ones are included with `f` in the popup: the popup offers it when a pull request is stopped only by jobs that are not required, such as a workflow that could not start, which GitHub's own page does not show. A required check that failed still stops it, as GitHub does. Right after you confirm, after a draft is marked ready, and after its branch is updated, gh-desk also waits a little for workflows that have not shown yet
 - approve, when your approval is needed, once the jobs passed
 - merge now, when nothing blocks it
 - turn on GitHub's auto-merge, where the repository allows it and `merge.auto_merge` is on, once no job is at work; the popup says that commits pushed later are merged too, as GitHub does
