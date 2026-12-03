@@ -415,7 +415,7 @@ func (m *Model) facts(p model.PR, d *entry[model.Detail], width int) []line {
 		add("status", plain(st.green.Render("open"))...)
 	}
 	if mi, ok := m.cache.info[p.Key]; ok && p.State == model.StateOpen {
-		dec := plan.ForMerge(mi, p, m.viewer, m.set.Plan)
+		dec := plan.ForMerge(mi, p, m.viewer, m.set.Plan, false)
 		add("merge", words(m.mergeHow(dec), m.stepStyle(dec.Step))...)
 	}
 	var reviews []fact

@@ -114,7 +114,7 @@ func (m *Model) aboutOne(a keymap.Action, p model.PR) (string, bool) {
 		if !known {
 			return "merge it, as the next popup decides", false
 		}
-		d := plan.ForMerge(mi, p, m.viewer, m.set.Plan)
+		d := plan.ForMerge(mi, p, m.viewer, m.set.Plan, false)
 		if d.Step == plan.StepSkip {
 			return d.Reason, true
 		}

@@ -112,6 +112,22 @@ func (b *bulk) atWork() int {
 	return n
 }
 
+// jobsFailed counts, in a merge, the pull requests read that only jobs
+// GitHub does not block on stopped: those including failing ones lets in
+// (ADR-132).
+func (b *bulk) jobsFailed() int {
+	if b.kind != runner.Merge {
+		return 0
+	}
+	n := 0
+	for _, it := range b.items {
+		if it.ok && plan.OnlyJobsFailed(it.mi) {
+			n++
+		}
+	}
+	return n
+}
+
 // verb names what the popup does, in its title and question.
 func (b *bulk) verb() string { return kindVerb(b.kind, b.review.Event) }
 
@@ -402,7 +418,7 @@ func (m *Model) decideBulk() {
 				it.d.Step = plan.StepSkip
 			}
 		default:
-			it.d = plan.ForMerge(it.mi, it.pr, m.viewer, m.set.Plan)
+			it.d = plan.ForMerge(it.mi, it.pr, m.viewer, m.set.Plan, b.includeFailing)
 			switch it.d.Step {
 			case plan.StepWait, plan.StepUpdate, plan.StepAutoMerge:
 				it.noWait = !m.set.CanWait
@@ -426,6 +442,13 @@ func (m *Model) bulkSpec() popupSpec {
 	// While the comment has the focus the popup has no keys of its own: a
 	// letter is typed, and none confirms (ADR-066).
 	writing := text != nil && text.focused
+	if b.jobsFailed() > 0 && !b.loading {
+		own = append(own, ownKey{action: "include_failing", hide: true, run: func() tea.Cmd {
+			b.includeFailing = !b.includeFailing
+			m.decideBulk()
+			return nil
+		}})
+	}
 	if b.approves() && !b.loading && !writing {
 		own = append(own, ownKey{action: "include_failing", hide: true, run: func() tea.Cmd {
 			b.includeFailing = !b.includeFailing
@@ -734,6 +757,13 @@ func (m *Model) renderBulk() []string {
 	}
 	if queue {
 		prose(st.dim, "The merge queue merges after its own checks, by the method its settings name.")
+	}
+	if n := b.jobsFailed(); n > 0 && !b.loading {
+		state := "left out"
+		if b.includeFailing {
+			state = "included"
+		}
+		prose(st.dim, fmt.Sprintf("%d with failing jobs that are not required are %s · %s to change", n, state, m.firstKey("include_failing")))
 	}
 	if b.approves() && failing > 0 && !b.loading {
 		state := "left out"

@@ -2,6 +2,7 @@ package plan
 
 import (
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -220,9 +221,57 @@ func TestForMergeWaitsForJobs(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			d := ForMerge(tt.mi, tt.pr, "me", set)
+			d := ForMerge(tt.mi, tt.pr, "me", set, false)
 			if d.Step != tt.step || d.Reason != tt.reason || d.Admin != tt.admin {
 				t.Errorf("ForMerge = %+v; want step %s, reason %q, admin %v", d, tt.step, tt.reason, tt.admin)
+			}
+		})
+	}
+}
+
+// Including failing ones lets a merge past jobs that failed without being
+// checks GitHub blocks on, a workflow that could not start among them, but
+// not past a required check that failed (ADR-132).
+func TestForMergeIncludingFailing(t *testing.T) {
+	human := model.PR{Author: "alice"}
+	at := func(state model.MergeState, checks []model.Check, runs ...model.WorkflowRun) model.MergeInfo {
+		mi := info(state)
+		mi.Checks, mi.RunsRead, mi.Runs = checks, true, runs
+		return mi
+	}
+	passed := []model.Check{checkRun("test", model.RunCompleted, model.CheckSuccess)}
+	tests := []struct {
+		name     string
+		mi       model.MergeInfo
+		step     Step
+		reason   string
+		onlyJobs bool
+	}{
+		{"a job not required failed", at(model.MergeUnstable, []model.Check{checkRun("lint", model.RunCompleted, model.CheckFailure)}),
+			StepMerge, "merge now", true},
+		// A workflow that could not start has no check run: GitHub says the
+		// pull request can be merged.
+		{"a workflow could not start", at(model.MergeClean, passed,
+			workflowRun("CI", model.RunCompleted, model.CheckSuccess), workflowRun("PR Labeler", model.RunCompleted, "STARTUP_FAILURE")),
+			StepMerge, "merge now", true},
+		{"a job failed, another at work", at(model.MergeUnstable, []model.Check{
+			checkRun("lint", model.RunCompleted, model.CheckFailure), checkRun("test", inProgress, "")}),
+			StepWait, "wait for checks → merge", true},
+		{"a required check failed", at(model.MergeBlocked, []model.Check{{Name: "test", State: model.CheckFailure, Required: true, Kind: model.KindCheckRun, Run: model.RunCompleted}}),
+			StepSkip, "checks failing", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if d := ForMerge(tt.mi, human, "me", set, true); d.Step != tt.step || d.Reason != tt.reason {
+				t.Errorf("ForMerge = %+v; want step %s, reason %q", d, tt.step, tt.reason)
+			}
+			if got := OnlyJobsFailed(tt.mi); got != tt.onlyJobs {
+				t.Errorf("OnlyJobsFailed = %v; want %v", got, tt.onlyJobs)
+			}
+			if tt.onlyJobs {
+				if d := ForMerge(tt.mi, human, "me", set, false); d.Step != StepSkip || !strings.HasPrefix(d.Reason, "a job failed: ") {
+					t.Errorf("ForMerge without including failing = %+v; want a skip for the failed job", d)
+				}
 			}
 		})
 	}

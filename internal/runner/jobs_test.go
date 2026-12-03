@@ -97,6 +97,47 @@ func TestMergeWithAFailedJobDoesNotApprove(t *testing.T) {
 	}
 }
 
+// A merge the user let in with failing ones merges past a job that fails
+// while it waits, and records that for the next launch (ADR-132).
+func TestMergeIncludingFailingMergesPastAFailedJob(t *testing.T) {
+	mi, it := pr("1", "api", 1, "me")
+	mi.MergeState = model.MergeUnstable
+	mi.Checks = []model.Check{checkRun("label", "IN_PROGRESS", "")}
+	it.IncludeFailing = true
+	f := newFake(mi)
+	st := newStore()
+	recorded := false
+	f.onRead = func(_ string, mi *model.MergeInfo, n int) {
+		st.mu.Lock()
+		recorded = recorded || st.now[mi.Key].IncludeFailing
+		st.mu.Unlock()
+		if n > 3 {
+			mi.Checks = []model.Check{checkRun("label", model.RunCompleted, model.CheckFailure)}
+		}
+	}
+	_, ch := newRunner(f, st).Start(t.Context(), Merge, []Item{it})
+	if e := last(drain(t, ch)); e.Result != Merged {
+		t.Fatalf("last event = %+v (calls %v)", e, f.calls)
+	}
+	if !recorded {
+		t.Error("the pending merge was not recorded as including failing ones")
+	}
+}
+
+// A required check that failed stops the merge even with failing ones let
+// in: GitHub blocks on it.
+func TestMergeIncludingFailingStopsOnARequiredCheck(t *testing.T) {
+	mi, it := pr("1", "api", 1, "me")
+	mi.MergeState = model.MergeBlocked
+	mi.Checks = []model.Check{{Name: "test", State: model.CheckFailure, Required: true, Kind: model.KindCheckRun, Run: model.RunCompleted}}
+	it.IncludeFailing = true
+	f := newFake(mi)
+	e := last(runBatch(t, f, Merge, it)[it.PR.Key])
+	if e.Result != Skipped || e.Text != "checks failing" || len(f.calls) > 0 {
+		t.Errorf("last event = %+v (calls %v)", e, f.calls)
+	}
+}
+
 // Marking a draft ready may start workflows of its own, on top of the runs
 // of its opening: the merge waits the quiet time, sees the job that
 // starts, and merges after it.
