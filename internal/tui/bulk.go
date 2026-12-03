@@ -15,6 +15,7 @@ import (
 	"github.com/babarot/gh-desk/internal/model"
 	"github.com/babarot/gh-desk/internal/plan"
 	"github.com/babarot/gh-desk/internal/runner"
+	"github.com/babarot/gh-desk/internal/tui/keymap"
 )
 
 // bulk is the confirm popup of a review, a merge or a ready for review, of
@@ -724,6 +725,11 @@ func (m *Model) renderBulk() []string {
 	prose := func(s styleFn, text string) {
 		lines = append(lines, wrapped(s, text, inner)...)
 	}
+	// keyed is a dim line that tells a key of the popup's own: the key is
+	// drawn as every key hint is, so it does not sink into the line.
+	keyed := func(before string, action keymap.Action, after string) {
+		lines = append(lines, hang("", st.dim.Render(safeLine(before))+st.key.Render(m.firstKey(action))+st.dim.Render(safeLine(after)), inner)...)
+	}
 	if slices.ContainsFunc(b.items, bulkItem.lockedOut) {
 		prose(st.peach, "Merges that wait are locked by "+m.lockedHolder()+". Quit it and press "+m.firstKey("merge")+
 			" again to wait here, or merge once the checks pass.")
@@ -763,21 +769,21 @@ func (m *Model) renderBulk() []string {
 		if b.includeFailing {
 			state = "included"
 		}
-		prose(st.dim, fmt.Sprintf("%d with failing jobs that are not required are %s · %s to change", n, state, m.firstKey("include_failing")))
+		keyed(fmt.Sprintf("%d with failing jobs that are not required are %s · ", n, state), "include_failing", " to change")
 	}
 	if b.approves() && failing > 0 && !b.loading {
 		state := "left out"
 		if b.includeFailing {
 			state = "included"
 		}
-		prose(st.dim, fmt.Sprintf("%d with failing checks are %s · %s to change", failing, state, m.firstKey("include_failing")))
+		keyed(fmt.Sprintf("%d with failing checks are %s · ", failing, state), "include_failing", " to change")
 	}
 	if n := b.atWork(); b.approves() && n > 0 && !b.loading {
 		switch {
 		case b.waitJobs:
-			prose(st.dim, fmt.Sprintf("%d with checks still running are approved once they pass · %s to approve now", n, m.firstKey("wait_for_checks")))
+			keyed(fmt.Sprintf("%d with checks still running are approved once they pass · ", n), "wait_for_checks", " to approve now")
 		default:
-			prose(st.dim, fmt.Sprintf("%d with checks still running are approved now · %s to wait for the checks", n, m.firstKey("wait_for_checks")))
+			keyed(fmt.Sprintf("%d with checks still running are approved now · ", n), "wait_for_checks", " to wait for the checks")
 		}
 	}
 	switch {

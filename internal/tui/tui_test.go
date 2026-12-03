@@ -1183,6 +1183,10 @@ func TestMergeIncludesFailingJobs(t *testing.T) {
 	if s := screen(m); !strings.Contains(s, "a job failed: PR Labeler") || !strings.Contains(s, "1 with failing jobs that are not required are left out · f to change") {
 		t.Fatalf("popup does not offer to include it:\n%s", s)
 	}
+	// The key is drawn as every key hint is, not sunk in the dim line.
+	if raw, _ := m.render(); !strings.Contains(raw, m.st.key.Render("f")+m.st.dim.Render(" to change")) {
+		t.Errorf("f is not drawn as a key in the popup")
+	}
 	press(m, "f")
 	if s := screen(m); !strings.Contains(s, "are included · f to change") || !strings.Contains(s, "approve → merge now") {
 		t.Fatalf("f did not let it in:\n%s", s)
