@@ -1,5 +1,9 @@
 # Changelog
 
+## [v0.22.0](https://github.com/babarot/gh-desk/compare/v0.21.1...v0.22.0) - 2026-12-05
+### New Features
+- Let a merge go past jobs that failed without being required by @babarot in https://github.com/babarot/gh-desk/pull/170
+
 ## [v0.21.1](https://github.com/babarot/gh-desk/compare/v0.21.0...v0.21.1) - 2026-11-20
 ### Bug fixes
 - Send a merge once more when GitHub refuses it for a moved base by @babarot in https://github.com/babarot/gh-desk/pull/163
