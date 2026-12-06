@@ -52,6 +52,10 @@ run = "demo/site/build.sh"
 description = "Build the site and serve it as published on http://localhost:8080/gh-desk/"
 run = "demo/site/serve.sh"
 
+[tasks."site:ogimage"]
+description = "Draw the share images of the site into demo/site/web/ogimage with headless Chrome: mise run site:ogimage [desk|screen ...]"
+file = "demo/site/ogimage.sh"
+
 [tasks."site:test"]
 description = "Check that the site builds: gh-desk compiled to WebAssembly against demo/internal/playground, every link of the docs leads to a page, and Hugo warns of nothing"
 run = '''
