@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<!--
+  The share images of the site (og:image), 1200x630. demo/site/ogimage.sh
+  copies this page into the built site, as og/index.html, and takes a
+  screenshot of each pattern into demo/site/web/ogimage/PATTERN.png.
+  ?v= picks the pattern: desk or screen.
+-->
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<title>gh-desk og:image</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="../site.css">
+<style>
+html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+body { background: var(--bg); }
+.card { position: relative; width: 1200px; height: 630px; box-sizing: border-box; overflow: hidden; }
+.card[hidden] { display: none; }
+/* the light of the hero, behind the words */
+.card::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(800px 420px at 0% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+    radial-gradient(700px 400px at 100% 100%, color-mix(in srgb, var(--accent-2) 12%, transparent), transparent 70%);
+}
+.brand { font: 700 30px "JetBrains Mono", monospace; color: var(--fg); }
+.url { font: 400 26px "JetBrains Mono", monospace; color: var(--mid); }
+.url b { color: var(--fg); font-weight: 700; }
+.mark { color: var(--accent); }
+h1 { margin: 0; font-weight: 800; letter-spacing: -.035em; color: var(--fg); }
+/* as on the landing page (landing.css) */
+h1 em {
+  font-style: normal;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+/* desk: the headline and the mark */
+.desk { display: grid; grid-template-columns: 1fr 300px; align-items: center; gap: 40px; padding: 0 90px; }
+.desk .brand { margin-bottom: 34px; }
+.desk h1 { font-size: 76px; line-height: 1.04; }
+.desk p { margin: 28px 0 0; font: 400 28px/1.45 Inter, sans-serif; color: var(--mid); max-width: 21em; }
+.desk p code { font-size: .85em; color: var(--fg); }
+.desk .url { margin-top: 40px; }
+.desk .mark { width: 300px; height: 300px; }
+
+/* screen: the playground under the headline */
+.screen { padding: 40px 56px 0; }
+.screen .top { position: relative; display: flex; align-items: baseline; gap: 28px; }
+.screen h1 { flex: 1; font-size: 50px; line-height: 1.1; }
+.screen .frame {
+  position: relative; margin-top: 30px; width: 1088px; height: 600px;
+  border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--term-bg);
+  box-shadow: var(--shadow);
+}
+.screen iframe { display: block; width: 1088px; height: 600px; border: 0; }
+</style>
+</head>
+<body>
+<section class="card desk" data-v="desk" hidden>
+  <div>
+    <div class="brand"><span style="color: var(--accent-2)">$</span> gh desk</div>
+    <h1>The pull requests that reach you, <em>at one desk.</em></h1>
+    <p>Review, approve and merge them in one terminal screen, and ask Claude about the one you are unsure of.</p>
+    <div class="url">babarot.me/<b>gh-desk</b></div>
+  </div>
+  <svg class="mark" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5.1" y="7.1" width="15.8" height="3.8" rx="1.9"/><rect x="5.1" y="21.1" width="15.8" height="3.8" rx="1.9"/></g><rect x="10" y="13.5" width="18" height="5" rx="2.5"/></svg>
+</section>
+
+<section class="card screen" data-v="screen" hidden>
+  <div class="top">
+    <h1>The pull requests that reach you, <em>at one desk.</em></h1>
+    <div class="url">babarot.me/<b>gh-desk</b></div>
+  </div>
+  <div class="frame"><iframe id="play" title="gh-desk"></iframe></div>
+</section>
+
+<script>
+const v = new URLSearchParams(location.search).get('v') || 'desk';
+document.querySelector('[data-v="' + v + '"]').hidden = false;
+if (v === 'screen') {
+  // The playground as it opens, without the keys under it, the way out of
+  // the frame or the restart: the screen is gh-desk's alone.
+  const f = document.getElementById('play');
+  f.addEventListener('load', () => {
+    const s = f.contentDocument.createElement('style');
+    s.textContent = '.keys, .term-bar .full, .term-bar button { display: none !important; }';
+    f.contentDocument.head.append(s);
+  });
+  f.src = '../play/?theme=dark';
+}
+</script>
+</body>
+</html>

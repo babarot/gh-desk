@@ -44,6 +44,10 @@ menu:
 
 params:
   description: A desk in your terminal for the pull requests waiting on you.
+  # The share image of every page (og:image and twitter:image), one of
+  # those demo/site/ogimage.sh draws; Hugo writes the card as a large one.
+  images:
+  - https://babarot.me/gh-desk/ogimage/screen.png
   # The playground's address; a link to it in a page is taken to the
   # playground next to the docs, and one titled "playground" is embedded.
   # The settings playground is settings/ under it.
