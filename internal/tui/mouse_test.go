@@ -120,17 +120,40 @@ func TestDragPane(t *testing.T) {
 	if _, top := lineOf(t, m, "╭"); top != y-4 {
 		t.Fatalf("the pane's top is on line %d, want %d", top, y-4)
 	}
-	// The list keeps a third of the lines however far it is dragged.
+	// The list keeps minListLines however far it is dragged.
 	mouseAt(m, tea.MouseClickMsg{X: 60, Y: y - 4, Button: tea.MouseLeft})
 	mouseAt(m, tea.MouseMotionMsg{X: 60, Y: 0, Button: tea.MouseLeft})
 	mouseAt(m, tea.MouseReleaseMsg{X: 60, Y: 0, Button: tea.MouseLeft})
-	if l := m.layout(); l.list < (l.list+l.pane)/3 {
-		t.Fatalf("layout = %+v; the list has less than a third", l)
+	if l := m.layout(); l.list != minListLines {
+		t.Fatalf("layout = %+v; dragged to the top, the list keeps %d lines, want %d", l, l.list, minListLines)
 	}
 
 	press(m, "-")
 	if got := lay.saved[len(lay.saved)-1]; got != m.pane.height {
 		t.Fatalf("saved %d after -, height is %d", got, m.pane.height)
+	}
+}
+
+func TestPaneOnShortScreen(t *testing.T) {
+	// On a screen too short for the list to keep minListLines and the pane
+	// its fewest lines, the list keeps a third, and the pane stays shown
+	// however far it is dragged.
+	set := testSettings()
+	set.Layout = &fakeLayout{}
+	m := New(fixture(), &fakeRunner{}, &fakeClaude{}, keymap.Default(), nil, set)
+	m.Update(tea.WindowSizeMsg{Width: 130, Height: 16})
+	run(m, m.Init())
+
+	_, y := lineOf(t, m, "╭")
+	mouseAt(m, tea.MouseClickMsg{X: 60, Y: y, Button: tea.MouseLeft})
+	mouseAt(m, tea.MouseMotionMsg{X: 60, Y: 0, Button: tea.MouseLeft})
+	mouseAt(m, tea.MouseReleaseMsg{X: 60, Y: 0, Button: tea.MouseLeft})
+	l := m.layout()
+	if l.pane-2 < minPaneHeight {
+		t.Fatalf("layout = %+v; the pane shows fewer than %d lines", l, minPaneHeight)
+	}
+	if rest := l.list + l.pane; l.list != rest/3 {
+		t.Fatalf("layout = %+v; the list keeps %d lines, want a third of %d", l, l.list, rest)
 	}
 }
 

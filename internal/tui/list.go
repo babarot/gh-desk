@@ -449,10 +449,10 @@ func (m *Model) layoutFor(on bool) layout {
 	pane := 0
 	if on && m.pane.height > 0 {
 		pane = m.pane.height + 2
-		// The list keeps at least a third of the lines; the pane shrinks
+		// The list keeps at least listKeeps(rest); the pane shrinks
 		// first, and goes when it would show fewer than six.
-		if rest-pane < rest/3 {
-			pane = rest - rest/3
+		if keep := listKeeps(rest); rest-pane < keep {
+			pane = rest - keep
 		}
 		if pane-2 < 6 {
 			pane = 0
