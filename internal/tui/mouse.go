@@ -21,6 +21,9 @@ import (
 const (
 	// minPaneHeight is the fewest lines the pane is shown with.
 	minPaneHeight = 6
+	// minListLines are the fewest lines the list keeps beside the pane
+	// on a tall screen; see listKeeps.
+	minListLines = 5
 	// doubleClick is how soon a second click on the same row opens it.
 	doubleClick = 500 * time.Millisecond
 	// wheelLines is how far a turn of the wheel scrolls.
@@ -405,10 +408,17 @@ func (m *Model) resizePane(h int) tea.Cmd {
 }
 
 // setPaneHeight sets the pane's height within what the screen has room
-// for: the list keeps a third of the lines, as layout leaves it.
+// for: the list keeps listKeeps(rest), as layout leaves it.
 func (m *Model) setPaneHeight(h int) {
 	rest := m.height - 3 - m.top()
-	m.pane.height = max(min(h, rest-rest/3-2), minPaneHeight)
+	m.pane.height = max(min(h, rest-listKeeps(rest)-2), minPaneHeight)
+}
+
+// listKeeps is how many of rest lines the list keeps however tall the
+// pane is set: minListLines, or a third on a screen too short for that,
+// so that the pane is not squeezed below minPaneHeight there.
+func listKeeps(rest int) int {
+	return min(minListLines, rest/3)
 }
 
 // savePane keeps the pane's height for the next launch, away from the
