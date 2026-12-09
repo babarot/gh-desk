@@ -1,5 +1,9 @@
 # Changelog
 
+## [v0.22.1](https://github.com/babarot/gh-desk/compare/v0.22.0...v0.22.1) - 2026-12-09
+### Improvements
+- Let the preview pane grow until the list keeps five lines by @babarot in https://github.com/babarot/gh-desk/pull/175
+
 ## [v0.22.0](https://github.com/babarot/gh-desk/compare/v0.21.1...v0.22.0) - 2026-12-06
 ### New Features
 - Let a merge go past jobs that failed without being required by @babarot in https://github.com/babarot/gh-desk/pull/170
