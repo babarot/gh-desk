@@ -41,6 +41,19 @@ nix profile install github:babarot/nur-packages#gh-desk
 
 gh-desk reads GitHub with the account gh is logged in to (`gh auth login`). Asking Claude needs [Claude Code](https://docs.anthropic.com/en/docs/claude-code) and git; everything else works without them.
 
+## Verifying a release
+
+Each asset of a release, and its checksums file, comes with a [build provenance attestation](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations/using-artifact-attestations-to-establish-provenance-for-builds) made by the release workflow. Check that an asset you downloaded was built by that workflow from this repository with the [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify):
+
+```sh
+gh attestation verify gh-desk_darwin-arm64 \
+  --repo babarot/gh-desk \
+  --signer-workflow babarot/gh-desk/.github/workflows/release.yaml \
+  --source-ref refs/heads/main
+```
+
+A checksum taken from the same release only shows that the download matches that release; the attestation also shows that the asset was built by this repository's release workflow, not uploaded from somewhere else. Releases before the first one with attestations have none.
+
 ## Keys
 
 `?` lists every key, for the screen it is opened from. The line at the bottom shows the keys that matter there. A few to start with:
