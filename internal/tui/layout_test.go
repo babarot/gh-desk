@@ -144,8 +144,9 @@ func TestPaneLeavesTheNarrowHeader(t *testing.T) {
 	}
 }
 
-// On a narrow screen a click on a row's name, author or checks is on the
-// link drawn there.
+// On a narrow screen a row's name is the one link: a click on its author
+// or its checks, on the viewer in the header or on a fact of the pane
+// opens nothing, as a tap meant for the row lands there too often.
 func TestNarrowRowLinksWhereTheyAreDrawn(t *testing.T) {
 	m := start(t, fixture(), keymap.Default())
 	m.Update(tea.WindowSizeMsg{Width: 52, Height: 30})
@@ -162,14 +163,24 @@ func TestNarrowRowLinksWhereTheyAreDrawn(t *testing.T) {
 	}
 	for _, tt := range []struct{ text, url string }{
 		{"api#12", "/acme/api/pull/12"},
-		{"alice", "/alice"},
-		{"✓", "/acme/api/pull/12/checks"},
+		{"alice", ""},
+		{"✓", ""},
 	} {
 		x := strings.Index(lines[y], tt.text)
 		x = len([]rune(lines[y][:x]))
 		s, ok := m.linkUnder(x, y)
-		if !ok || !strings.HasSuffix(s.url, tt.url) {
-			t.Errorf("a click on %q at %d opens %+v, %v; want …%s:\n%s", tt.text, x, s, ok, tt.url, lines[y])
+		if tt.url == "" && ok || tt.url != "" && (!ok || !strings.HasSuffix(s.url, tt.url)) {
+			t.Errorf("a click on %q at %d opens %+v, %v; want …%q:\n%s", tt.text, x, s, ok, tt.url, lines[y])
+		}
+	}
+	for y := range lines {
+		if y > 0 && y < 2+m.layout().list {
+			continue
+		}
+		for x := range m.width {
+			if s, ok := m.linkUnder(x, y); ok {
+				t.Fatalf("a click at %d,%d, off the list, opens %s:\n%s", x, y, s.url, lines[y])
+			}
 		}
 	}
 }

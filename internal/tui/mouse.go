@@ -321,16 +321,21 @@ func (m *Model) drawArmed(lines []string) []string {
 
 // linkUnder is the link drawn at x, y of the list screen: the viewer in
 // the header, a link of the pane, or a pull request's name or author in
-// the list.
+// the list. On a narrow screen, a pull request's name in the list is the
+// only link (ADR-138).
 func (m *Model) linkUnder(x, y int) (spot, bool) {
-	if y == 0 {
+	l := m.layout()
+	inPane := l.pane > 0 && y >= m.paneTop(l)
+	if y == 0 && !m.narrow() {
 		if v := m.header().viewer; v.has(x) {
 			return spot{url: m.webURL(m.viewer), x: v.x, y: y, w: v.w, row: -1}, true
 		}
 		return spot{}, false
 	}
-	l := m.layout()
-	if top := m.paneTop(l); l.pane > 0 && y >= top {
+	if y == 0 || inPane && m.narrow() {
+		return spot{}, false
+	}
+	if top := m.paneTop(l); inPane {
 		r := y - top - 1
 		if y == top && !m.claudeOpen {
 			if p, _, ok := m.currentPR(); ok {

@@ -63,8 +63,8 @@ func TestPaneEdgeFitsTheScreen(t *testing.T) {
 }
 
 // On a screen too narrow for the preview's keys, its edge keeps the name of
-// the pull request, the first of what it says at its right, and a click
-// on it still opens the page.
+// the pull request, the first of what it says at its right. A click on it
+// opens nothing, as on a narrow screen only the list's names are links.
 func TestPaneEdgeKeepsTheNameFirst(t *testing.T) {
 	f := fixture()
 	m, _ := startWith(t, f, keymap.Default())
@@ -75,7 +75,7 @@ func TestPaneEdgeKeepsTheNameFirst(t *testing.T) {
 		t.Fatalf("want the name alone at the right of the pane's edge, got:\n%s", edge)
 	}
 	clickTwice(m, x+1, y)
-	if want := "https://github.com/acme/api/pull/12"; strings.Join(f.browsed, " ") != want {
-		t.Fatalf("browsed %q, want %q", f.browsed, want)
+	if len(f.browsed) != 0 {
+		t.Fatalf("browsed %q, want nothing", f.browsed)
 	}
 }

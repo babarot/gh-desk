@@ -29,6 +29,6 @@ flowchart LR
 - `header`: `narrowHeader`, the tab shown in the middle, and a second line (`headerPlan.more`) with `headerParts`, both on the header's background to the end of the line. `render` draws that line where the list's column header is on a wide screen, so the list keeps the lines it has.
 - `renderList`: no column header.
 - `layout`: while the preview takes the whole screen (`fullPane`), the pane starts at `fullTop` and the list is not drawn; `listLayout` is the layout with the list shown, which keeps the cursor in sight. `pane.height` is the height of the form the screen is in, and `pane.other` that of the other form, swapped when a resize crosses `narrowWidth` ([ADR-136](../adr/136-the-preview-can-take-the-whole-screen.md)).
-- `renderList`: a pull request's row is drawn by `narrowRow` from `narrowFacts`, the parts of the row and where each is, which `linkAt` reads for the links on it. The parts at the right line up by `narrowParts`, measured once for the rows drawn by `narrowPartsOf`.
+- `renderList`: a pull request's row is drawn by `narrowRow` from `narrowFacts`, the parts of the row and where each is, which `linkAt` reads for the link on it: the name alone. `linkUnder` finds no other link on a narrow screen, in the header or the pane ([ADR-138](../adr/138-on-a-narrow-screen-only-the-names-in-the-list-are-links.md)). The parts at the right line up by `narrowParts`, measured once for the rows drawn by `narrowPartsOf`.
 
 The rest of the screen is the same at every width.
