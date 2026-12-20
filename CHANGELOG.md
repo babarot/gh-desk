@@ -1,5 +1,19 @@
 # Changelog
 
+## [v0.23.0](https://github.com/babarot/gh-desk/compare/v0.22.0...v0.23.0) - 2026-12-20
+
+### New Features
+- Confirm a write by a second click on its button by @babarot in https://github.com/babarot/gh-desk/pull/183
+- Pack a pull request into one line on a narrow screen by @babarot in https://github.com/babarot/gh-desk/pull/185
+- Fit the popups to a narrow screen by @babarot in https://github.com/babarot/gh-desk/pull/187
+- Show the preview on the whole screen by @babarot in https://github.com/babarot/gh-desk/pull/188
+- Press a key with a tap on the key line by @babarot in https://github.com/babarot/gh-desk/pull/190
+### Bug fixes
+- Keep a pane's top edge within the screen by @babarot in https://github.com/babarot/gh-desk/pull/182
+### Improvements
+- Let the preview pane grow until the list keeps five lines by @babarot in https://github.com/babarot/gh-desk/pull/175
+- Keep the names in the list the only links on a narrow screen by @babarot in https://github.com/babarot/gh-desk/pull/192
+
 ## [v0.22.0](https://github.com/babarot/gh-desk/compare/v0.21.1...v0.22.0) - 2026-12-06
 ### New Features
 - Let a merge go past jobs that failed without being required by @babarot in https://github.com/babarot/gh-desk/pull/170
