@@ -475,6 +475,79 @@ func (m *Model) rowLines(t *tab, height int) int {
 	return height
 }
 
+// listPlan is the list under its column header as renderList draws it,
+// worked out once, by listPlan, for both the drawing and the clicks.
+type listPlan struct {
+	// loading is set while the tab is read for the first time: the list
+	// then shows only that.
+	loading bool
+	// note is the line before the rows, the tab's error or that it has
+	// none; "" with neither.
+	note string
+	// lines are what each line under the note shows: a line of a row.
+	lines []rowLine
+	// excluded is set when the line under the rows says how many the tab
+	// leaves out.
+	excluded bool
+}
+
+// rowLine is line part of row row of the list.
+type rowLine struct{ row, part int }
+
+// rowHeight is how many lines row r takes in the list.
+func (m *Model) rowHeight(row) int { return 1 }
+
+// listPlan lays out t's list in height lines under its column header. It
+// keeps the cursor in the rows and scrolls the list, counting lines, so
+// that the cursor's row is in sight whole.
+func (m *Model) listPlan(t *tab, height int) listPlan {
+	var p listPlan
+	rs := m.rows(t)
+	if len(rs) > 0 {
+		t.sel = min(max(t.sel, 0), len(rs)-1)
+	}
+	if !t.loaded && t.loading {
+		p.loading = true
+		return p
+	}
+	room := m.rowLines(t, height)
+	p.excluded = room < height
+	switch {
+	case t.err != nil:
+		p.note = "  " + m.errText(t.err)
+	case len(rs) == 0:
+		p.note = m.st.muted.Render("  nothing here")
+	}
+	if p.note != "" {
+		room--
+	}
+	lines := func(from, to int) int {
+		n := 0
+		for _, r := range rs[from:to] {
+			n += m.rowHeight(r)
+		}
+		return n
+	}
+	if len(rs) == 0 {
+		return p
+	}
+	if t.sel < t.offset {
+		t.offset = t.sel
+	}
+	for t.offset < t.sel && lines(t.offset, t.sel+1) > room {
+		t.offset++
+	}
+	for i := t.offset; i < len(rs); i++ {
+		for part := range m.rowHeight(rs[i]) {
+			if len(p.lines) >= room {
+				return p
+			}
+			p.lines = append(p.lines, rowLine{i, part})
+		}
+	}
+	return p
+}
+
 // column is a column of the list.
 type column struct {
 	id    string
@@ -578,20 +651,9 @@ func (m *Model) renderList(b *strings.Builder, height int) {
 	}
 	b.WriteString(spaces(rowLead) + strings.Join(hdr, "  ") + "\n")
 
-	rs := m.rows(t)
-	if len(rs) > 0 {
-		t.sel = min(max(t.sel, 0), len(rs)-1)
-	}
-	rowsH := m.rowLines(t, height)
-	if t.sel < t.offset {
-		t.offset = t.sel
-	}
-	if t.sel >= t.offset+rowsH {
-		t.offset = t.sel - rowsH + 1
-	}
+	p := m.listPlan(t, height)
 	lines := 0
-	switch {
-	case !t.loaded && t.loading:
+	if p.loading {
 		// No group heads yet: their counts are not known, and a 0 there
 		// looks like the list stopped.
 		b.WriteString("  " + m.st.muted.Render("reading "+t.name+"… GitHub's search takes a few seconds") + "\n")
@@ -599,18 +661,21 @@ func (m *Model) renderList(b *strings.Builder, height int) {
 			b.WriteString("\n")
 		}
 		return
-	case t.err != nil:
-		b.WriteString("  " + m.errText(t.err) + "\n")
-		lines++
-	case len(rs) == 0:
-		b.WriteString(m.st.muted.Render("  nothing here") + "\n")
+	}
+	if p.note != "" {
+		b.WriteString(p.note + "\n")
 		lines++
 	}
-	for i := t.offset; i < len(rs) && lines < rowsH; i++ {
-		b.WriteString(m.renderRow(rs[i], cols, i == t.sel, i) + "\n")
+	rs := m.rows(t)
+	drawn, at := []string(nil), -1
+	for _, l := range p.lines {
+		if l.row != at {
+			drawn, at = strings.Split(m.renderRow(rs[l.row], cols, l.row == t.sel, l.row), "\n"), l.row
+		}
+		b.WriteString(drawn[l.part] + "\n")
 		lines++
 	}
-	if rowsH < height {
+	if p.excluded {
 		// The line under the rows, the last one when they fill the list,
 		// says how many the tab leaves out.
 		b.WriteString(m.st.dim.Render("  "+excludedLine(m.excludedPassing(t, m.filter, t.ruleFilter))+" · "+m.firstKey("show_excluded")+" to show") + "\n")
@@ -688,14 +753,9 @@ func (m *Model) onScreen(k model.PRKey) bool {
 	if !t.loaded && t.loading {
 		return false
 	}
-	h := m.rowLines(t, m.layout().list)
-	if t.err != nil {
-		// renderList gives the error a line before the rows.
-		h--
-	}
 	rs := m.rows(t)
-	for i := t.offset; i < len(rs) && i < t.offset+h; i++ {
-		switch r := rs[i]; {
+	for _, l := range m.listPlan(t, m.layout().list).lines {
+		switch r := rs[l.row]; {
 		case r.kind == rowPR && r.pr.Key == k:
 			return true
 		case r.kind == rowGroup && t.foldedAt(r.section):

@@ -153,22 +153,20 @@ func (m *Model) listClick(x, y int, prev *armed) tea.Cmd {
 		return tea.Batch(cmd, m.clickLink(s, prev))
 	}
 	if y == 0 {
-		if x0, w, ok := m.eventsAt(); ok && x >= x0 && x < x0+w {
+		h := m.header()
+		if h.events.has(x) {
 			m.lastClick = click{}
 			m.openNotes()
 			return nil
 		}
-		if cmd, ok := m.scopeClick(x); ok {
+		if cmd, ok := m.scopeClick(h, x); ok {
 			m.lastClick = click{}
 			return cmd
 		}
-		from, to := m.shownTabs()
-		var ws []int
-		for i := from; i < to; i++ {
-			ws = append(ws, lipgloss.Width(m.tabLabel(i)))
-		}
-		if i := spanAt(ws, len(tabGap), x-lipgloss.Width(m.headerLead())-lipgloss.Width(tabsBefore(from))); i >= 0 {
-			return m.switchTab(from + i)
+		for i, s := range h.tabs {
+			if s.has(x) {
+				return m.switchTab(h.from + i)
+			}
 		}
 		return nil
 	}
@@ -285,9 +283,8 @@ func (m *Model) drawArmed(lines []string) []string {
 // the list.
 func (m *Model) linkUnder(x, y int) (spot, bool) {
 	if y == 0 {
-		lead := lipgloss.Width(m.st.app.Render("desk") + m.st.dim.Render(" // "))
-		if name := m.viewerName(); name != "" && m.set.Scope == "" && spanAt([]int{lipgloss.Width(name)}, 0, x-lead) == 0 {
-			return spot{url: m.webURL(m.viewer), x: lead, y: y, w: lipgloss.Width(name), row: -1}, true
+		if v := m.header().viewer; v.has(x) {
+			return spot{url: m.webURL(m.viewer), x: v.x, y: y, w: v.w, row: -1}, true
 		}
 		return spot{}, false
 	}
@@ -374,16 +371,15 @@ func (m *Model) webURL(path string) string {
 
 // rowAt is the row of the list on line y, as renderList draws it.
 func (m *Model) rowAt(y int, l layout) (int, bool) {
-	t := m.tab()
-	first := m.top() + 1
-	if t.err != nil {
-		first++
+	p := m.listPlan(m.tab(), l.list)
+	y -= m.top() + 1
+	if p.note != "" {
+		y--
 	}
-	if !t.loaded && t.loading || y < first || y >= m.top()+1+m.rowLines(t, l.list) {
+	if p.loading || y < 0 || y >= len(p.lines) {
 		return 0, false
 	}
-	i := t.offset + y - first
-	return i, i < len(m.rows(t))
+	return p.lines[y].row, true
 }
 
 // spanAt is the index of the span x falls in, for spans of widths ws set
@@ -559,20 +555,16 @@ func (m *Model) scrollMouse(msg tea.MouseMsg, top *int) (closed bool) {
 	return false
 }
 
-// scopeClick is a click at x on the header's scope switch: its marks step
+// scopeClick is a click at x on the header h's scope switch: its marks step
 // to the value before and after, as < and > do, and its name opens the
 // scope chooser, as O does. ok is false off the switch.
-func (m *Model) scopeClick(x int) (tea.Cmd, bool) {
-	if m.set.Scope == "" {
-		return nil, false
-	}
-	lead := lipgloss.Width(m.st.app.Render("desk") + m.st.dim.Render(" // "))
-	switch spanAt([]int{1, m.scopeNameWidth(), 1}, 1, x-lead) {
-	case 0:
+func (m *Model) scopeClick(h headerPlan, x int) (tea.Cmd, bool) {
+	switch {
+	case h.scope[0].has(x):
 		return m.stepScope(-1), true
-	case 1:
+	case h.scope[1].has(x):
 		return m.openChooser(), true
-	case 2:
+	case h.scope[2].has(x):
 		return m.stepScope(1), true
 	}
 	return nil, false

@@ -157,21 +157,71 @@ func place(base, over string, x int) string {
 	return left + "\x1b[m" + over + "\x1b[m" + right
 }
 
-func (m *Model) renderHeader() string {
-	left := m.headerLeft()
-	right := m.headerRight()
-	gap := m.width - lipgloss.Width(left) - lipgloss.Width(right) - 1
-	return m.st.header.Render(fit(left+spaces(gap)+right, m.width))
+func (m *Model) renderHeader() string { return m.header().line }
+
+// cells are the cells a part of a line takes: from x, w wide. w is 0 when
+// the part is not drawn.
+type cells struct{ x, w int }
+
+// has reports whether x is in s.
+func (s cells) has(x int) bool { return s.w > 0 && x >= s.x && x < s.x+s.w }
+
+// headerPlan is the header as it is drawn, with where each part a click
+// acts on is. It is worked out once, by header, for both the drawing and
+// the clicks, so that they agree.
+type headerPlan struct {
+	line string
+	// viewer is the viewer's name, which opens its page; scope the scope
+	// switch's mark before, its name and its mark after.
+	viewer cells
+	scope  [3]cells
+	// tabs are the tabs shown, the first of them tab from.
+	from int
+	tabs []cells
+	// events is the count of the events not seen.
+	events cells
 }
 
-// headerLeft is the header's left: the app, the viewer and the tabs.
-func (m *Model) headerLeft() string {
+// header lays the header out: the app, the viewer or the scope switch,
+// and the tabs at its left, and headerParts at its right.
+func (m *Model) header() headerPlan {
+	var h headerPlan
+	at := lipgloss.Width(m.st.app.Render("desk") + m.st.dim.Render(" // "))
+	if m.set.Scope != "" {
+		w := m.scopeNameWidth()
+		h.scope = [3]cells{{at, 1}, {at + 2, w}, {at + 3 + w, 1}}
+	} else if name := m.viewerName(); name != "" {
+		h.viewer = cells{at, lipgloss.Width(name)}
+	}
+	lead := m.headerLead()
 	from, to := m.shownTabs()
+	h.from = from
+	at = lipgloss.Width(lead) + lipgloss.Width(tabsBefore(from))
 	var tabs []string
 	for i := from; i < to; i++ {
-		tabs = append(tabs, m.tabLabel(i))
+		l := m.tabLabel(i)
+		tabs = append(tabs, l)
+		h.tabs = append(h.tabs, cells{at, lipgloss.Width(l)})
+		at += lipgloss.Width(l) + len(tabGap)
 	}
-	return m.headerLead() + m.st.dim.Render(tabsBefore(from)) + strings.Join(tabs, tabGap) + m.st.dim.Render(tabsAfter(to, len(m.tabs)))
+	left := lead + m.st.dim.Render(tabsBefore(from)) + strings.Join(tabs, tabGap) + m.st.dim.Render(tabsAfter(to, len(m.tabs)))
+	parts := m.headerParts()
+	right := strings.Join(parts, headerSep)
+	rw := lipgloss.Width(right)
+	gap := m.width - lipgloss.Width(left) - rw - 1
+	h.line = m.st.header.Render(fit(left+spaces(gap)+m.st.sub0.Render(right), m.width))
+	// The right part is cut when it has no room, the cell after it first.
+	if lipgloss.Width(left)+rw+1 <= m.width {
+		at = m.width - 1 - rw
+		for _, s := range parts {
+			if strings.HasPrefix(ansi.Strip(s), "✦") {
+				h.events = cells{at, lipgloss.Width(s)}
+				break
+			}
+			at += lipgloss.Width(s) + len(headerSep)
+		}
+	}
+	return h
 }
 
 // shownTabs are the tabs the header has room for, from (included) to
@@ -373,27 +423,6 @@ func (m *Model) headerRight() string {
 
 // headerSep is what sets the parts of the header's right apart.
 const headerSep = " · "
-
-// eventsAt is where the header draws the count of the events not seen,
-// which a click opens: from x, w cells wide.
-func (m *Model) eventsAt() (x, w int, ok bool) {
-	parts := m.headerParts()
-	i := slices.IndexFunc(parts, func(s string) bool { return strings.HasPrefix(ansi.Strip(s), "✦") })
-	if i < 0 {
-		return 0, 0, false
-	}
-	right := lipgloss.Width(strings.Join(parts, headerSep))
-	// renderHeader leaves a cell after the right part, which it cuts
-	// when it has no room.
-	if lipgloss.Width(m.headerLeft())+right+1 > m.width {
-		return 0, 0, false
-	}
-	x = m.width - 1 - right
-	for _, s := range parts[:i] {
-		x += lipgloss.Width(s) + len(headerSep)
-	}
-	return x, lipgloss.Width(parts[i]), true
-}
 
 // headerParts are the parts of the header's right.
 func (m *Model) headerParts() []string {
