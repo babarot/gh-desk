@@ -47,8 +47,12 @@ const (
 )
 
 // popupWidthOn is the width of a popup on a screen w wide, never wider
-// than the screen.
+// than the screen. On a narrow screen every popup is as wide as the
+// screen, which has no columns to spare for a margin.
 func popupWidthOn(w int, wide bool) int {
+	if w < narrowWidth {
+		return max(w, 1)
+	}
 	most := popupNarrow
 	if wide {
 		most = popupWide

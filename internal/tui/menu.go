@@ -430,7 +430,13 @@ func (m *Model) renderMenu() []string {
 		if it.off {
 			label, key, about = st.dim, st.dim, st.dim
 		}
-		item := hang(cursor+" "+fit(label.Render(m.keys.Help(it.action)), 22)+fit(key.Render(m.menuKeyHint(it.action)), 7), about.Render(it.about), inner)
+		head := cursor + " " + fit(label.Render(m.keys.Help(it.action)), 22) + fit(key.Render(m.menuKeyHint(it.action)), 7)
+		item := hang(head, about.Render(it.about), inner)
+		if m.narrow() {
+			// Too narrow for a column of what each does: an item is a line,
+			// and what the one under the cursor does is under them.
+			item = []string{head}
+		}
 		if i == sel {
 			for j := range item {
 				item[j] = onBackground(item[j], st.sel, inner)
@@ -442,7 +448,21 @@ func (m *Model) renderMenu() []string {
 			owner = append(owner, i)
 		}
 	}
-	foot := []string{"", m.popupFoot(m.menuSpec(), "")}
+	foot := []string{""}
+	if m.narrow() && len(its) > 0 {
+		// As many lines as the longest takes, so that the popup keeps its
+		// height as the cursor moves.
+		most := 0
+		for _, it := range its {
+			most = max(most, len(hang("", it.about, inner)))
+		}
+		about := hang("", st.muted.Render(its[sel].about), inner)
+		for len(about) < most {
+			about = append(about, "")
+		}
+		foot = append(append(foot, about...), "")
+	}
+	foot = append(foot, m.popupFootLines(m.menuSpec(), "", inner)...)
 	top := 0
 	if m.menu != nil {
 		top = m.menu.top

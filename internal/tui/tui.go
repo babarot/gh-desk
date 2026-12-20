@@ -295,6 +295,8 @@ type Model struct {
 	scopeChecked bool
 	// chooser is the scope chooser, while it is open.
 	chooser *scopeChooser
+	// tabList is the list of the tabs, open from the narrow header.
+	tabList *tabList
 	menu    *actionMenu
 	// progress is each pull request's step or result in a batch, shown on
 	// its row until a refresh.

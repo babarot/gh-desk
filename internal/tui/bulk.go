@@ -893,7 +893,7 @@ func (m *Model) renderBulk() []string {
 		if n := len(b.items); n > 1 {
 			what, title = fmt.Sprintf("reading %d of %d…", read, n), fmt.Sprintf("%s %d", verb, n)
 		}
-		foot := []string{m.popupFoot(m.bulkSpec(), m.steady(st.muted, what)+st.dim.Render(" · "))}
+		foot := m.popupFootLines(m.bulkSpec(), m.steady(st.muted, what)+st.dim.Render(" · "), inner)
 		foot, inputAt := m.withCloseFoot(foot, inner)
 		out, top := scrollBox(st, title, lines, foot, w, m.popupHeight(), b.offset, keepLines{}, m.scrollKeys())
 		b.offset = top
@@ -906,8 +906,8 @@ func (m *Model) renderBulk() []string {
 	if b.close != nil && b.close.editing {
 		lead = ""
 	}
-	ask := m.popupFoot(m.bulkSpec(), lead)
-	feet := []string{"", ask}
+	ask := m.popupFootLines(m.bulkSpec(), lead, inner)
+	feet := append([]string{""}, ask...)
 	// The buttons, while there is something to confirm and the comment of
 	// a close does not have the focus.
 	buttons := goes > 0 && lead != ""
@@ -917,7 +917,7 @@ func (m *Model) renderBulk() []string {
 			words = "send"
 		}
 		// A line apart from the question, so that they read as their own row.
-		feet = []string{"", m.bulkButtons(words, inner), "", ask}
+		feet = append([]string{"", m.bulkButtons(words, inner), ""}, ask...)
 	}
 	foot, inputAt := m.withCloseFoot(feet, inner)
 	title := verb
@@ -931,7 +931,7 @@ func (m *Model) renderBulk() []string {
 	if buttons {
 		// Above the line between them, the question and the bottom edge,
 		// the last lines drawn.
-		b.buttonsAt = len(out) - 4
+		b.buttonsAt = len(out) - 3 - len(ask)
 	}
 	return out
 }

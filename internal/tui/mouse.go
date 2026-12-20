@@ -171,6 +171,13 @@ func (m *Model) listClick(x, y int, prev *armed) tea.Cmd {
 		}
 		for i, s := range h.tabs {
 			if s.has(x) {
+				if m.narrow() {
+					// The narrow header shows the tab shown alone: its
+					// name opens the list of them all.
+					m.lastClick = click{}
+					m.openTabList()
+					return nil
+				}
 				return m.switchTab(h.from + i)
 			}
 		}

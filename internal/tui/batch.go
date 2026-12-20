@@ -677,7 +677,7 @@ func (m *Model) renderNotes() []string {
 			owner = append(owner, i)
 		}
 	}
-	foot := []string{"", m.popupFoot(m.notesSpec(), "")}
+	foot := append([]string{""}, m.popupFootLines(m.notesSpec(), "", inner)...)
 	out, top := scrollBox(st, "notifications", body, foot, w, m.popupHeight(), v.top, keep, "")
 	v.top = top
 	v.items = boxItems(owner, top, len(out), len(foot))

@@ -330,12 +330,12 @@ func TestConfirmButtonWaitsForASecondClick(t *testing.T) {
 // click past the box's edge, on the same line, cancels: it never confirms.
 func TestClickPastACutButtonDoesNotConfirm(t *testing.T) {
 	m, r := startWith(t, fixture(), keymap.Default())
-	m.Update(tea.WindowSizeMsg{Width: 48, Height: 40})
+	m.Update(tea.WindowSizeMsg{Width: 40, Height: 40})
 	press(m, "A")
 	x, y := lineOf(t, m, "[ approve ]")
 	mouseAt(m, tea.MouseClickMsg{X: x + 2, Y: y, Button: tea.MouseLeft})
 	if l := strings.Split(screen(m), "\n")[y]; strings.Contains(l, "[ click again to approve ]") {
-		t.Fatalf("the waiting button is not cut at 48 columns, so this tests nothing:\n%s", l)
+		t.Fatalf("the waiting button is not cut at 40 columns, so this tests nothing:\n%s", l)
 	}
 	mouseAt(m, tea.MouseClickMsg{X: m.popupAt.x + m.popupAt.w, Y: y, Button: tea.MouseLeft})
 	if len(r.kinds) != 0 || len(r.reviews) != 0 {
