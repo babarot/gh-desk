@@ -177,7 +177,7 @@ func TestTheCursorStaysAtTheStartOfTheLine(t *testing.T) {
 		t.Errorf("row %q", row)
 	}
 	at := strings.Index(row, "api#12")
-	if s, ok := m.linkAt(m.tab().sel, len([]rune(row[:at]))); !ok || !strings.HasSuffix(s.url, "/pull/12") {
+	if s, ok := m.linkAt(rowLine{row: m.tab().sel}, len([]rune(row[:at]))); !ok || !strings.HasSuffix(s.url, "/pull/12") {
 		t.Errorf("link %+v, %v", s, ok)
 	}
 }
