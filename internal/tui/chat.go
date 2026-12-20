@@ -1005,10 +1005,7 @@ func (m *Model) renderClaude(b *strings.Builder, height int) *tea.Cursor {
 	// The pane takes the keys while it is shown, and its frame says so
 	// (ADR-079); the ask box inside keeps the plain border.
 	frame := st.focus
-	head := frame.Render("╭ ") + title + " "
-	right := " " + st.dim.Render(strings.Join(info, " · ")) + frame.Render(" ╮")
-	fill := m.width - lipgloss.Width(head) - lipgloss.Width(right)
-	b.WriteString(head + frame.Render(strings.Repeat("─", max(fill, 0))) + right + "\n")
+	b.WriteString(m.paneEdge(frame, title, info, m.width) + "\n")
 	bodyH = height - 2 - len(ask)
 	bar := track{room: min(bodyH, len(body)), first: start, total: len(L)}
 	for i := 0; i < height-2; i++ {

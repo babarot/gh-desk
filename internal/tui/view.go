@@ -205,6 +205,37 @@ func (m *Model) shownTabs() (from, to int) {
 	return from, to
 }
 
+// paneEdge is the top edge of a pane w wide, drawn in frame: left at its
+// left, and the parts of right, joined by " · ", at its right. On a narrow
+// screen the parts of right go, the last first, and then left is cut, so
+// that the edge is never wider than the screen: a line wider than the
+// terminal wraps and moves every line under it.
+func (m *Model) paneEdge(frame lipgloss.Style, left string, right []string, w int) string {
+	lw := lipgloss.Width(left)
+	if room := max(w-5, 0); lw > room {
+		left, lw = ansi.Truncate(left, room, "…"), room
+	}
+	head := frame.Render("╭ ") + left + " "
+	tail := frame.Render(" ╮")
+	if n := paneEdgeParts(lw, right, w); n > 0 {
+		tail = " " + m.st.dim.Render(strings.Join(right[:n], " · ")) + tail
+	}
+	fill := w - lipgloss.Width(head) - lipgloss.Width(tail)
+	return head + frame.Render(strings.Repeat("─", max(fill, 0))) + tail
+}
+
+// paneEdgeParts is how many of right's parts paneEdge keeps, from the first:
+// as many as fit beside a left that is left cells wide.
+func paneEdgeParts(left int, right []string, w int) int {
+	for n := len(right); n > 0; n-- {
+		// "╭ ", left and a space; a space, the parts and " ╮".
+		if 2+left+1+1+lipgloss.Width(strings.Join(right[:n], " · "))+2 <= w {
+			return n
+		}
+	}
+	return 0
+}
+
 // tabGap is what comes between two tabs: the header's, the pane's and
 // the diff's file tabs. The pills' own padding spaces them
 // out.
