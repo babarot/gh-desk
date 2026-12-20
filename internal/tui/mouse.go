@@ -16,7 +16,8 @@ import (
 // opens a pull request with a double click, opens a page in the browser
 // with a second click on its link, scrolls, resizes the preview pane by
 // its top edge, and picks in a popup or closes it. Nothing that writes to
-// GitHub is done with it. See ADR-012, ADR-035 and ADR-053.
+// GitHub is done with it, but a second click on the confirm popup's
+// button. See ADR-012, ADR-035, ADR-053 and ADR-133.
 
 const (
 	// minPaneHeight is the fewest lines the pane is shown with.
@@ -485,7 +486,8 @@ func boxItems(owner []int, top, h, feet int) []int {
 
 // popupMouse gives mouse input to the popup shown, in the order keys go to
 // them; ok is false with none. Each takes it as listMouse or scrollMouse
-// does, and acts within ADR-012: what writes to GitHub stays on its key.
+// does, and acts within ADR-012 and ADR-133: what writes to GitHub stays
+// on its key, but a second click on the confirm popup's button.
 // The text being written takes none, so a click does not throw it away.
 func (m *Model) popupMouse(msg tea.MouseMsg) (cmd tea.Cmd, ok bool) {
 	p, open := m.openPopup()

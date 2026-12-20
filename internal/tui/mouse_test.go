@@ -7,6 +7,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/babarot/gh-desk/internal/model"
 	"github.com/babarot/gh-desk/internal/runner"
 	"github.com/babarot/gh-desk/internal/tui/keymap"
 )
@@ -227,9 +228,10 @@ func TestClickANotification(t *testing.T) {
 	}
 }
 
-// What writes to GitHub stays on its key: clicks in the popup that
-// confirms a merge do not start it, and one outside cancels it.
-func TestClicksDoNotConfirm(t *testing.T) {
+// Only the button that confirms writes, on its second click (ADR-133):
+// clicks elsewhere in the popup that confirms a merge do not start it, and
+// one outside cancels it.
+func TestClicksOffTheButtonDoNotConfirm(t *testing.T) {
 	m, r := startWith(t, fixture(), keymap.Default())
 	press(m, "M")
 	if screen(m); m.bulk == nil || m.popupAt.h == 0 {
@@ -244,6 +246,128 @@ func TestClicksDoNotConfirm(t *testing.T) {
 	mouseAt(m, tea.MouseClickMsg{X: 0, Y: m.popupAt.y, Button: tea.MouseLeft})
 	if m.bulk != nil || len(r.kinds) != 0 {
 		t.Fatalf("a click outside did not cancel the merge: bulk %v, started %v", m.bulk, r.kinds)
+	}
+}
+
+// The button that confirms writes on its second click, as a link opens on
+// its second (ADR-133). One click only makes it wait, and says so; a key,
+// another click or the end of the wait lets it go.
+func TestConfirmButtonWaitsForASecondClick(t *testing.T) {
+	m, r := startWith(t, fixture(), keymap.Default())
+	clock := m.set.Now()
+	m.set.Now = func() time.Time { return clock }
+	press(m, "A")
+	if m.bulk == nil {
+		t.Fatal("A did not open the approve popup")
+	}
+	button := func() (x, y int) {
+		t.Helper()
+		x, y = lineOf(t, m, "[ approve ]")
+		return x + 2, y
+	}
+	click := func(x, y int) {
+		t.Helper()
+		mouseAt(m, tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
+	}
+
+	// One click makes it wait, and writes nothing.
+	x, y := button()
+	click(x, y)
+	if len(r.kinds) != 0 {
+		t.Fatalf("one click started %v", r.kinds)
+	}
+	if l := strings.Split(screen(m), "\n")[y]; !strings.Contains(l, "[ click again to approve ]") {
+		t.Fatalf("the button does not say it waits:\n%s", l)
+	}
+
+	// A key lets it go: the next click waits again.
+	press(m, "j")
+	click(x, y)
+	if len(r.kinds) != 0 {
+		t.Fatalf("a click after a key started %v", r.kinds)
+	}
+
+	// So does a click elsewhere.
+	click(m.popupAt.x+m.popupAt.w/2, m.popupAt.y+1)
+	click(x, y)
+	if len(r.kinds) != 0 {
+		t.Fatalf("a click after another click started %v", r.kinds)
+	}
+
+	// Cancel is where it was before the button waited: a click there,
+	// meant to cancel, must not confirm once the button says it waits.
+	cx, cy := lineOf(t, m, "[ cancel ]")
+
+	// And the end of the wait.
+	clock = clock.Add(armedFor)
+	mouseAt(m, disarmMsg{})
+	if l := strings.Split(screen(m), "\n")[y]; !strings.Contains(l, "[ approve ]") {
+		t.Fatalf("the button is not back after the wait:\n%s", l)
+	}
+	click(x, y)
+	if len(r.kinds) != 0 {
+		t.Fatalf("a click after the wait started %v", r.kinds)
+	}
+
+	// While it waits, a click on cancel cancels: the button that confirms
+	// grows as it waits, and never over cancel.
+	click(cx+2, cy)
+	if m.bulk != nil || len(r.kinds) != 0 {
+		t.Fatalf("a click on cancel while the button waits: bulk %v, started %v", m.bulk, r.kinds)
+	}
+
+	// A second click while it waits confirms, as y does.
+	press(m, "A")
+	x, y = button()
+	click(x, y)
+	click(x, y)
+	if m.bulk != nil || len(r.reviews) != 1 || r.reviews[0].Event != model.EventApprove {
+		t.Fatalf("a second click did not approve: bulk %v, reviews %v", m.bulk, r.reviews)
+	}
+}
+
+// On a narrow screen the box cuts the button that says it waits, and a
+// click past the box's edge, on the same line, cancels: it never confirms.
+func TestClickPastACutButtonDoesNotConfirm(t *testing.T) {
+	m, r := startWith(t, fixture(), keymap.Default())
+	m.Update(tea.WindowSizeMsg{Width: 48, Height: 40})
+	press(m, "A")
+	x, y := lineOf(t, m, "[ approve ]")
+	mouseAt(m, tea.MouseClickMsg{X: x + 2, Y: y, Button: tea.MouseLeft})
+	if l := strings.Split(screen(m), "\n")[y]; strings.Contains(l, "[ click again to approve ]") {
+		t.Fatalf("the waiting button is not cut at 48 columns, so this tests nothing:\n%s", l)
+	}
+	mouseAt(m, tea.MouseClickMsg{X: m.popupAt.x + m.popupAt.w, Y: y, Button: tea.MouseLeft})
+	if len(r.kinds) != 0 || len(r.reviews) != 0 {
+		t.Fatalf("a click past the box confirmed: reviews %v", r.reviews)
+	}
+}
+
+// The button that closes the popup closes it on one click, as esc does:
+// it writes nothing.
+func TestCancelButtonCloses(t *testing.T) {
+	m, r := startWith(t, fixture(), keymap.Default())
+	press(m, "M")
+	x, y := lineOf(t, m, "[ cancel ]")
+	mouseAt(m, tea.MouseClickMsg{X: x + 2, Y: y, Button: tea.MouseLeft})
+	if m.bulk != nil || len(r.kinds) != 0 {
+		t.Fatalf("the cancel button did not close the popup: bulk %v, started %v", m.bulk, r.kinds)
+	}
+}
+
+// While the comment of a close has the focus the popup asks nothing, so it
+// shows no buttons.
+func TestNoButtonsWhileWritingAClose(t *testing.T) {
+	m, _ := startWith(t, fixture(), keymap.Default())
+	press(m, "enter")
+	for i, it := range m.menuItems() {
+		if it.action == "close" {
+			m.menu.sel = i
+		}
+	}
+	press(m, "enter", "i")
+	if s := screen(m); strings.Contains(s, "[ close ]") || m.bulk.buttonsAt >= 0 {
+		t.Fatalf("buttons while the comment has the focus:\n%s", s)
 	}
 }
 
