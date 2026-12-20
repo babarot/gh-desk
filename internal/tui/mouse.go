@@ -80,6 +80,13 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 	// leaves it.
 	prev := m.armed
 	m.armed = nil
+	// A tap on the key line presses the key it tells, popup open or not:
+	// the line is outside any popup, and is no click outside it.
+	if c, ok := msg.(tea.MouseClickMsg); ok && c.Button == tea.MouseLeft && c.Y == m.height-1 {
+		if h, ok := m.keyHintAt(c.X); ok && h.key != "" {
+			return m.tapKey(h.key)
+		}
+	}
 	if cmd, ok := m.popupMouse(msg); ok {
 		return cmd
 	}

@@ -606,11 +606,24 @@ func (m *Model) popupBoxHeight() int {
 // popupOpen reports whether a popup takes the keys.
 func (m *Model) popupOpen() bool { _, ok := m.openPopup(); return ok }
 
-// hints is the key line of what has the focus. It holds the ways in (the
+// keyHint is a part of the key line: what it shows, and the key a tap on
+// it presses, "" for one that presses none.
+type keyHint struct{ text, key string }
+
+// hints is the key line drawn.
+func (m *Model) hints() string {
+	var parts []string
+	for _, h := range m.keyLine() {
+		parts = append(parts, h.text)
+	}
+	return strings.Join(parts, m.st.dim.Render(" · "))
+}
+
+// keyLine is the key line of what has the focus. It holds the ways in (the
 // menu of enter, and ? for every key) and the keys nothing else on the
 // screen tells: the menu shows what can be done to a pull request, the
 // preview pane its own keys, and the header the key of the events.
-func (m *Model) hints() string {
+func (m *Model) keyLine() []keyHint {
 	var as []keymap.Action
 	// esc is told where it steps back; on the list it clears a selection or
 	// a filter, and is not told when it would quit.
@@ -627,7 +640,7 @@ func (m *Model) hints() string {
 		// A popup tells its keys in its frame; the key line holds only its
 		// most important ones (ADR-125).
 		p, _ := m.openPopup()
-		return strings.Join(m.popupKeyLine(p), m.st.dim.Render(" · "))
+		return m.popupKeyLine(p)
 	case m.filtering:
 		as = []keymap.Action{"accept"}
 		if m.canComplete() {
@@ -686,13 +699,13 @@ func (m *Model) hints() string {
 	}
 	// The keys of ? and esc are kept: the hints that do not fit go from
 	// before them, the last first, since ? tells every key.
-	var head, tail []string
+	var head, tail []keyHint
 	for _, a := range as {
 		ks := m.keys.Keys(a)
 		if len(ks) == 0 {
 			continue
 		}
-		part := m.st.key.Render(ks[0]) + " " + m.st.muted.Render(m.keys.Help(a))
+		part := keyHint{m.st.key.Render(ks[0]) + " " + m.st.muted.Render(m.keys.Help(a)), ks[0]}
 		if a == "help" {
 			tail = append(tail, part)
 		} else {
@@ -700,17 +713,41 @@ func (m *Model) hints() string {
 		}
 	}
 	if recall != "" {
-		head = slices.Insert(head, min(1, len(head)), recall)
+		head = slices.Insert(head, min(1, len(head)), keyHint{text: recall})
 	}
 	if back != "" {
-		tail = append(tail, m.st.key.Render(keymap.Back)+" "+m.st.muted.Render(back))
+		tail = append(tail, keyHint{m.st.key.Render(keymap.Back) + " " + m.st.muted.Render(back), keymap.Back})
 	}
-	sep := m.st.dim.Render(" · ")
-	join := func() string { return strings.Join(append(slices.Clone(head), tail...), sep) }
-	for len(head) > 0 && ansi.StringWidth(join()) > m.width {
+	width := func() int {
+		w := 0
+		for i, h := range append(slices.Clone(head), tail...) {
+			if i > 0 {
+				w += 3
+			}
+			w += ansi.StringWidth(h.text)
+		}
+		return w
+	}
+	for len(head) > 0 && width() > m.width {
 		head = head[:len(head)-1]
 	}
-	return join()
+	return append(head, tail...)
+}
+
+// keyHintAt is the part of the key line at x, as hints draws it.
+func (m *Model) keyHintAt(x int) (keyHint, bool) {
+	at := 0
+	for i, h := range m.keyLine() {
+		if i > 0 {
+			at += 3
+		}
+		w := ansi.StringWidth(h.text)
+		if x >= at && x < at+w {
+			return h, true
+		}
+		at += w
+	}
+	return keyHint{}, false
 }
 
 // filterLine reports whether the line under the header shows a filter: the
