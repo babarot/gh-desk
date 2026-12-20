@@ -462,6 +462,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if _, ok := msg.(tea.KeyPressMsg); ok {
 			m.line.KeyPressed()
 			m.armed = nil
+			if m.bulk != nil {
+				m.bulk.yesUntil = time.Time{}
+			}
 		}
 		shown := m.tab()
 		sels := map[*tab]int{}

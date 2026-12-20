@@ -56,6 +56,16 @@ type bulk struct {
 	// retry is set when the popup tries a stopped action again, which is
 	// then no longer left to try.
 	retry bool
+	// buttonsAt is the line of the popup its buttons are on, -1 while it
+	// shows none, and yes and no the cells of that line, from the left of
+	// what the box holds, that the button confirming and the one closing
+	// take: written as it is drawn, for the mouse.
+	buttonsAt int
+	yes, no   [2]int
+	// yesUntil is set by a click on the button that confirms: a second
+	// click on it before then confirms (ADR-133). Any other input lets it
+	// go.
+	yesUntil time.Time
 }
 
 type notesState int
@@ -487,10 +497,24 @@ func (m *Model) bulkSpec() popupSpec {
 	if b.loading {
 		closeWords = "cancel"
 	}
-	// The check and the text box of a close take their clicks.
-	var mouse func(tea.MouseMsg) (tea.Cmd, bool)
-	if b.close != nil {
-		mouse = m.closeMouse
+	closeBulk := func() {
+		// A review being written is under the popup, and comes back.
+		if b.close != nil {
+			m.unsentClose = b.close.ta.Value()
+		}
+		m.bulk = nil
+		m.say("canceled")
+	}
+	// The buttons take their clicks, then the check and the text box of a
+	// close.
+	mouse := func(msg tea.MouseMsg) (tea.Cmd, bool) {
+		if cmd, ok := m.bulkButtonMouse(msg, question, closeBulk); ok {
+			return cmd, true
+		}
+		if b.close != nil {
+			return m.closeMouse(msg)
+		}
+		return nil, false
 	}
 	return popupSpec{
 		mouse: mouse,
@@ -504,18 +528,59 @@ func (m *Model) bulkSpec() popupSpec {
 		closeWords: closeWords,
 		question:   question,
 		// Kept within the body when it is drawn.
-		body: &popupBody{scroll: func(d int) { b.offset = max(b.offset+d, 0) }, page: b.rows},
-		own:  own,
-		text: text,
-		close: func() {
-			// A review being written is under the popup, and comes back.
-			if b.close != nil {
-				m.unsentClose = b.close.ta.Value()
-			}
-			m.bulk = nil
-			m.say("canceled")
-		},
+		body:  &popupBody{scroll: func(d int) { b.offset = max(b.offset+d, 0) }, page: b.rows},
+		own:   own,
+		text:  text,
+		close: closeBulk,
 	}
+}
+
+// bulkButtonMouse takes a click on the confirm popup's buttons: the one
+// that closes it closes it, as esc does, and the one that confirms waits
+// for a second click, which confirms as the key does (ADR-133). Any click
+// or turn of the wheel lets a wait go. ok is false off the buttons.
+func (m *Model) bulkButtonMouse(msg tea.MouseMsg, q *popupQuestion, closeBulk func()) (tea.Cmd, bool) {
+	b := m.bulk
+	waited := b.yesUntil
+	b.yesUntil = time.Time{}
+	c, click := msg.(tea.MouseClickMsg)
+	if !click || c.Button != tea.MouseLeft || q == nil || b.buttonsAt < 0 || !m.popupAt.has(c.X, c.Y) || c.Y-m.popupAt.y != b.buttonsAt {
+		return nil, false
+	}
+	// Past the box's left edge and the space after it.
+	switch x := c.X - m.popupAt.x - 2; {
+	case x >= b.yes[0] && x < b.yes[1]:
+		now := m.set.Now()
+		if now.Before(waited) {
+			return q.confirm(), true
+		}
+		b.yesUntil = now.Add(armedFor)
+		return m.after(armedFor, disarmMsg{}), true
+	case x >= b.no[0] && x < b.no[1]:
+		closeBulk()
+		return nil, true
+	}
+	return nil, false
+}
+
+// bulkButtons is the line of the confirm popup's buttons, for a write
+// named words: the one that closes, then the one that confirms, saying so
+// while it waits for its second click. It writes where they are drawn for
+// the mouse. The one that confirms is the last, so that it grows to the
+// right as it waits, and no cell of the one that closes ever becomes its.
+func (m *Model) bulkButtons(words string, inner int) string {
+	b, st := m.bulk, m.st
+	no := st.muted.Render("[ cancel ]")
+	yes := st.key.Render("[ " + words + " ]")
+	if m.set.Now().Before(b.yesUntil) {
+		yes = st.peach.Bold(true).Render("[ click again to " + words + " ]")
+	}
+	gap := "   "
+	nw := lipgloss.Width(no)
+	// Only the cells drawn: the box cuts the line to what it holds.
+	b.no = [2]int{0, min(nw, inner)}
+	b.yes = [2]int{min(nw+len(gap), inner), min(nw+len(gap)+lipgloss.Width(yes), inner)}
+	return no + gap + yes
 }
 
 // runBulk starts the batch: the pull requests of the popup leave the
@@ -597,6 +662,7 @@ func (m *Model) runBulk() tea.Cmd {
 // renderBulk draws the confirm popup.
 func (m *Model) renderBulk() []string {
 	b, st := m.bulk, m.st
+	b.buttonsAt = -1
 	// As wide as the popup a review is written in, whose place it takes.
 	w := m.popupWidth(true)
 	verb := b.verb()
@@ -841,7 +907,18 @@ func (m *Model) renderBulk() []string {
 		lead = ""
 	}
 	ask := m.popupFoot(m.bulkSpec(), lead)
-	foot, inputAt := m.withCloseFoot([]string{"", ask}, inner)
+	feet := []string{"", ask}
+	// The buttons, while there is something to confirm and the comment of
+	// a close does not have the focus.
+	buttons := goes > 0 && lead != ""
+	if buttons {
+		words := verb
+		if b.kind == runner.Review && !b.approves() {
+			words = "send"
+		}
+		feet = []string{"", m.bulkButtons(words, inner), ask}
+	}
+	foot, inputAt := m.withCloseFoot(feet, inner)
 	title := verb
 	if len(b.items) > 1 {
 		title = fmt.Sprintf("%s %d of %d", verb, goes, len(b.items))
@@ -850,6 +927,10 @@ func (m *Model) renderBulk() []string {
 	b.offset = top
 	b.rows = bodyRows(m.popupHeight(), foot)
 	m.placeCloseInput(out, foot, inputAt)
+	if buttons {
+		// Above the question and the bottom edge, the last lines drawn.
+		b.buttonsAt = len(out) - 3
+	}
 	return out
 }
 
