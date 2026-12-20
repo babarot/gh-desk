@@ -5,6 +5,7 @@
 Accepted
 Partly replaced by ADR-020
 Partly replaced by ADR-035
+Partly replaced by ADR-138
 
 ## Context
 

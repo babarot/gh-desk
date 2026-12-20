@@ -984,9 +984,9 @@ type placedFact struct {
 // narrowFacts are the parts of a pull request's row on a narrow screen,
 // from after its lead: its name, its title, and at the right its author,
 // its checks and reviews, and its age; or, while an action is at work on
-// it, how the action goes in their place. The name, the author and the
-// checks have the page a click on them opens, as their columns do on a
-// wide screen.
+// it, how the action goes in their place. The name alone has the page a
+// click on it opens: the author and the checks have none, as a tap meant
+// for the row would land on them too often (ADR-138).
 func (m *Model) narrowFacts(r row, np narrowParts, sel bool, n int) []placedFact {
 	p, st := r.pr, m.st
 	w := m.width - 1 - rowLead
@@ -1025,15 +1025,11 @@ func (m *Model) narrowFacts(r row, np narrowParts, sel bool, n int) []placedFact
 		if lipgloss.Width(a.text) > np.author {
 			a.text = ansi.Truncate(a.text, np.author, "…")
 		}
-		a.text = faint(a.text)
+		a.text, a.url = faint(a.text), ""
 		out = append(out, placedFact{a, right})
 		at += np.author + 2
 	}
-	checks := fact{text: faint(m.cell("ci", r, false, n))}
-	if p.HeavyRead() && p.Checks != "" {
-		checks.url = m.prURL(p) + "/checks"
-	}
-	out = append(out, placedFact{checks, at})
+	out = append(out, placedFact{fact{text: faint(m.cell("ci", r, false, n))}, at})
 	out = append(out, placedFact{fact{text: faint(m.cell("review", r, false, n))}, at + 2})
 	// The age at the right end, a cell after the longest.
 	age := m.cell("age", r, false, n)
