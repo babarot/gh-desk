@@ -494,7 +494,9 @@ type listPlan struct {
 // rowLine is line part of row row of the list.
 type rowLine struct{ row, part int }
 
-// rowHeight is how many lines row r takes in the list.
+// rowHeight is how many lines row r takes in the list: one, whatever the
+// width. listPlan counts lines, so that a form of a row taller than a line
+// needs only this to say so.
 func (m *Model) rowHeight(row) int { return 1 }
 
 // listPlan lays out t's list in height lines under its column header. It
@@ -572,7 +574,8 @@ const rowLead = 4
 // while TITLE would be narrower than minTitle; PR and TITLE are never left
 // out (ADR-017). The ones that tell the least go first: MERGE is empty on
 // most rows, and WHY repeats the group a row is in. With all the columns on
-// a grouped tab, minTitle keeps SIZE down to 127 columns and CI down to 64.
+// a grouped tab, minTitle keeps SIZE down to 127 columns. Under narrowWidth
+// the list has no columns: a row is packed (ADR-134).
 var dropFirst = []string{"size", "author", "merge", "why", "age", "review", "ci"}
 
 const minTitle = 27
@@ -649,7 +652,9 @@ func (m *Model) renderList(b *strings.Builder, height int) {
 		}
 		hdr = append(hdr, m.st.colHeader.Render(s))
 	}
-	b.WriteString(spaces(rowLead) + strings.Join(hdr, "  ") + "\n")
+	if !m.narrow() {
+		b.WriteString(spaces(rowLead) + strings.Join(hdr, "  ") + "\n")
+	}
 
 	p := m.listPlan(t, height)
 	lines := 0
@@ -668,9 +673,22 @@ func (m *Model) renderList(b *strings.Builder, height int) {
 	}
 	rs := m.rows(t)
 	drawn, at := []string(nil), -1
+	var np *narrowParts
 	for _, l := range p.lines {
 		if l.row != at {
-			drawn, at = strings.Split(m.renderRow(rs[l.row], cols, l.row == t.sel, l.row), "\n"), l.row
+			r := rs[l.row]
+			s := ""
+			if m.narrow() && r.kind == rowPR {
+				// Measured once for the rows drawn, which line up by it.
+				if np == nil {
+					v := m.narrowPartsOf(t)
+					np = &v
+				}
+				s = m.narrowRow(r, *np, l.row == t.sel, l.row)
+			} else {
+				s = m.renderRow(r, cols, l.row == t.sel, l.row)
+			}
+			drawn, at = strings.Split(s, "\n"), l.row
 		}
 		b.WriteString(drawn[l.part] + "\n")
 		lines++
@@ -798,6 +816,10 @@ func (m *Model) renderRow(r row, cols []column, sel bool, n int) string {
 		if sel {
 			return onBackground(line, m.st.sel, m.width)
 		}
+		// Cut to the width, as a line that wraps moves every row under it.
+		if lipgloss.Width(line) > m.width {
+			return fit(line, m.width)
+		}
 		return line
 	}
 	var cells []string
@@ -846,6 +868,141 @@ func (m *Model) renderRow(r row, cols []column, sel bool, n int) string {
 		return onBackground(line, bg, m.width)
 	}
 	return line
+}
+
+// narrowRow is a pull request's row on a narrow screen, one line packed
+// rather than in columns: its name and title, and at its right the parts
+// of narrowParts.
+func (m *Model) narrowRow(r row, np narrowParts, sel bool, n int) string {
+	var line strings.Builder
+	at := 0
+	for _, f := range m.narrowFacts(r, np, sel, n) {
+		line.WriteString(spaces(f.x-at) + f.text)
+		at = f.x + lipgloss.Width(f.text)
+	}
+	s := m.rowStart(r, sel) + fit(line.String(), m.width-rowLead)
+	if bg, ok := m.rowBackground(r.pr.Key, sel); ok {
+		return onBackground(s, bg, m.width)
+	}
+	return s
+}
+
+// maxNarrowAuthor is the most cells a row on a narrow screen gives its
+// author; a longer one is cut.
+const maxNarrowAuthor = 7
+
+// narrowParts are the widths of the parts at the right of the rows on a
+// narrow screen, each the widest of the rows shown, so that they line up
+// while the name and the title at the left are packed. none is set when
+// there is no room for them; an author of 0 is left out.
+type narrowParts struct {
+	author, review, age int
+	none                bool
+}
+
+// width is the cells the parts at the right take: the author and two
+// cells, the checks and the reviews a cell apart, a cell, and the age.
+func (np narrowParts) width() int {
+	if np.none {
+		return 0
+	}
+	w := 1 + 1 + np.review + 1 + np.age
+	if np.author > 0 {
+		w += np.author + 2
+	}
+	return w
+}
+
+// minNarrowLeft is the fewest cells the parts at the right leave the name
+// and the title: with fewer, the author goes, and then the rest of them.
+const minNarrowLeft = 8
+
+// narrowPartsOf measures the parts at the right of t's rows.
+func (m *Model) narrowPartsOf(t *tab) narrowParts {
+	var np narrowParts
+	for i, r := range m.rows(t) {
+		if r.kind != rowPR {
+			continue
+		}
+		np.author = max(np.author, min(lipgloss.Width(m.author(r.pr).text), maxNarrowAuthor))
+		np.review = max(np.review, lipgloss.Width(m.cell("review", r, false, i)))
+		np.age = max(np.age, lipgloss.Width(m.cell("age", r, false, i)))
+	}
+	w := m.width - 1 - rowLead
+	if w-np.width() < minNarrowLeft {
+		np.author = 0
+	}
+	if w-np.width() < minNarrowLeft {
+		np.none = true
+	}
+	return np
+}
+
+// placedFact is a part of a row on a narrow screen, at x cells past the
+// row's lead.
+type placedFact struct {
+	fact
+	x int
+}
+
+// narrowFacts are the parts of a pull request's row on a narrow screen,
+// from after its lead: its name, its title, and at the right its author,
+// its checks and reviews, and its age; or, while an action is at work on
+// it, how the action goes in their place. The name, the author and the
+// checks have the page a click on them opens, as their columns do on a
+// wide screen.
+func (m *Model) narrowFacts(r row, np narrowParts, sel bool, n int) []placedFact {
+	p, st := r.pr, m.st
+	w := m.width - 1 - rowLead
+	right := max(w-np.width(), 0)
+	dim := r.ex.excluded() || r.gone
+	faint := func(s string) string {
+		if dim {
+			return st.dim.Render(ansi.Strip(s))
+		}
+		return s
+	}
+	name := fmt.Sprintf("%s#%d", m.repoName(p), p.Key.Number)
+	nw := min(lipgloss.Width(name), max(right-2, 0))
+	var out []placedFact
+	// prCell keeps the number whole; where even that does not fit, the
+	// name is cut, so that nothing after it moves.
+	if text := m.prCell(r, nw); nw > 0 {
+		if lipgloss.Width(text) > nw {
+			text = ansi.Truncate(text, nw, "…")
+		}
+		out = append(out, placedFact{fact{text: text, url: m.prURL(p)}, 0})
+	}
+	// The title stops two cells before the parts at the right.
+	if tw := right - 2 - nw - 1; tw > 0 {
+		out = append(out, placedFact{fact{text: faint(fit(m.cell("title", r, sel, n), tw))}, nw + 1})
+	}
+	if np.none {
+		return out
+	}
+	if prog, ok := m.progress[p.Key]; ok {
+		return append(out, placedFact{fact{text: fit(m.progressText(prog), np.width())}, right})
+	}
+	at := right
+	if np.author > 0 {
+		a := m.author(p)
+		if lipgloss.Width(a.text) > np.author {
+			a.text = ansi.Truncate(a.text, np.author, "…")
+		}
+		a.text = faint(a.text)
+		out = append(out, placedFact{a, right})
+		at += np.author + 2
+	}
+	checks := fact{text: faint(m.cell("ci", r, false, n))}
+	if p.HeavyRead() && p.Checks != "" {
+		checks.url = m.prURL(p) + "/checks"
+	}
+	out = append(out, placedFact{checks, at})
+	out = append(out, placedFact{fact{text: faint(m.cell("review", r, false, n))}, at + 2})
+	// The age at the right end, a cell after the longest.
+	age := m.cell("age", r, false, n)
+	out = append(out, placedFact{fact{text: faint(age)}, w - lipgloss.Width(age)})
+	return out
 }
 
 // rowBackground is the background a pull request's row is drawn on;

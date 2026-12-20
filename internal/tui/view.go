@@ -34,10 +34,18 @@ func (m *Model) render() (string, *tea.Cursor) {
 	}
 	var b strings.Builder
 	var cur *tea.Cursor
-	b.WriteString(m.renderHeader() + "\n")
+	h := m.header()
+	b.WriteString(h.line + "\n")
+	filterY := 1
+	if m.narrow() {
+		// The narrow header's second line takes the place of the column
+		// header, which a narrow list has none of.
+		b.WriteString(h.more + "\n")
+		filterY = 2
+	}
 	if m.filterLine() {
 		if m.filtering {
-			cur = tea.NewCursor(min(lipgloss.Width("/ "+m.filter), max(m.width-1, 0)), 1)
+			cur = tea.NewCursor(min(lipgloss.Width("/ "+m.filter), max(m.width-1, 0)), filterY)
 		}
 		// Cut to the width, as a line that wraps moves every row under it.
 		b.WriteString(fit(m.renderFilter(), m.width) + "\n")
@@ -157,7 +165,17 @@ func place(base, over string, x int) string {
 	return left + "\x1b[m" + over + "\x1b[m" + right
 }
 
-func (m *Model) renderHeader() string { return m.header().line }
+// narrowWidth is the width under which the screen takes its narrow form,
+// as on a phone held upright: the header shows only the tab shown, and a
+// pull request's row takes two lines.
+const narrowWidth = 80
+
+// narrow reports whether the screen takes its narrow form.
+func (m *Model) narrow() bool { return m.width < narrowWidth }
+
+// narrowScopeWidth is the most cells the narrow header gives the scope's
+// value; a longer one is cut.
+const narrowScopeWidth = 12
 
 // cells are the cells a part of a line takes: from x, w wide. w is 0 when
 // the part is not drawn.
@@ -175,16 +193,24 @@ type headerPlan struct {
 	// switch's mark before, its name and its mark after.
 	viewer cells
 	scope  [3]cells
-	// tabs are the tabs shown, the first of them tab from.
-	from int
-	tabs []cells
-	// events is the count of the events not seen.
-	events cells
+	// tabs are the tabs shown, the first of them tab from; prev and next
+	// the marks either side of the tab in the narrow header.
+	from       int
+	tabs       []cells
+	prev, next cells
+	// events is the count of the events not seen, on line eventsY.
+	events  cells
+	eventsY int
+	// more is the narrow header's second line, which holds headerParts.
+	more string
 }
 
 // header lays the header out: the app, the viewer or the scope switch,
 // and the tabs at its left, and headerParts at its right.
 func (m *Model) header() headerPlan {
+	if m.narrow() {
+		return m.narrowHeader()
+	}
 	var h headerPlan
 	at := lipgloss.Width(m.st.app.Render("desk") + m.st.dim.Render(" // "))
 	if m.set.Scope != "" {
@@ -218,7 +244,7 @@ func (m *Model) header() headerPlan {
 				h.events = cells{at, lipgloss.Width(s)}
 				break
 			}
-			at += lipgloss.Width(s) + len(headerSep)
+			at += lipgloss.Width(s) + lipgloss.Width(headerSep)
 		}
 	}
 	return h
@@ -253,6 +279,66 @@ func (m *Model) shownTabs() (from, to int) {
 		from--
 	}
 	return from, to
+}
+
+// narrowHeader lays the header out on a narrow screen. Its first line has
+// the tab shown in the middle, between the marks that go to the tab before
+// and after it, the viewer or the scope's value at its left, cut to what
+// is left of the middle, and which of the tabs it is at its right. Its
+// second line has headerParts at its right, and is there even with none,
+// so that the list does not move as they come and go.
+func (m *Model) narrowHeader() headerPlan {
+	st := m.st
+	h := headerPlan{from: m.cur, eventsY: 1}
+	label := m.tabLabel(m.cur)
+	lw := lipgloss.Width(label)
+	at := max((m.width-lw-4)/2, 0)
+	h.prev, h.tabs, h.next = cells{at, 1}, []cells{{at + 2, lw}}, cells{at + 3 + lw, 1}
+	// Two cells apart from the tab.
+	room := at - 2
+	var left string
+	switch name := m.viewerName(); {
+	case m.set.Scope != "":
+		if w := min(m.scopeNameWidth(), narrowScopeWidth, room-2); w > 0 {
+			v := st.sub0.Render(fit(allScope, w))
+			if m.scope != "" {
+				v = st.blue.Bold(true).Render(fit(safeLine(m.scope), w))
+			}
+			left = st.dim.Render("▾ ") + v
+			h.scope[1] = cells{0, 2 + w}
+		}
+	case name != "" && room > 0:
+		name = ansi.Truncate(name, room, "…")
+		left = st.muted.Render(name)
+		h.viewer = cells{0, lipgloss.Width(name)}
+	}
+	line := left + spaces(at-lipgloss.Width(left)) + st.blue.Render("‹") + " " + label + " " + st.blue.Render("›")
+	pos := fmt.Sprintf("%d/%d", m.cur+1, len(m.tabs))
+	if gap := m.width - 1 - lipgloss.Width(line) - lipgloss.Width(pos); gap >= 2 {
+		line += spaces(gap) + st.dim.Render(pos)
+	}
+	// On the header's background to the end of the line, under what is
+	// drawn in color too, so that its edge is straight.
+	h.line = onBackground(line, st.header, m.width)
+
+	parts := m.headerParts()
+	right := strings.Join(parts, headerSep)
+	rw := lipgloss.Width(right)
+	gap := m.width - 1 - rw
+	h.more = onBackground(spaces(max(gap, 0))+st.sub0.Render(right), st.header, m.width)
+	// Cut at the right when they do not fit: the events take what is left
+	// of them in sight.
+	at = max(gap, 0)
+	for _, s := range parts {
+		if strings.HasPrefix(ansi.Strip(s), "✦") {
+			if w := min(lipgloss.Width(s), m.width-1-at); w > 0 {
+				h.events = cells{at, w}
+			}
+			break
+		}
+		at += lipgloss.Width(s) + lipgloss.Width(headerSep)
+	}
+	return h
 }
 
 // paneEdge is the top edge of a pane w wide, drawn in frame: left at its

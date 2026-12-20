@@ -64,9 +64,7 @@ func TestNarrowTerminalLeavesOutColumnsInOrder(t *testing.T) {
 		{98, "PR TITLE CI MERGE REVIEW WHY AGE"},
 		{97, "PR TITLE CI REVIEW WHY AGE"},
 		{90, "PR TITLE CI REVIEW AGE"},
-		{78, "PR TITLE CI REVIEW"},
-		{72, "PR TITLE CI"},
-		{63, "PR TITLE"},
+		{80, "PR TITLE CI REVIEW AGE"},
 	} {
 		m := startSet(t, testSettings(), tt.width)
 		if got := columnsLine(t, m); got != tt.want {
