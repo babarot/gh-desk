@@ -3159,6 +3159,14 @@
    "scopeWords": "The list and its preview pane"
   },
   {
+   "action": "preview_full",
+   "keys": [
+    "P"
+   ],
+   "scope": "list",
+   "scopeWords": "The list and its preview pane"
+  },
+  {
    "action": "preview_grow",
    "keys": [
     "+"

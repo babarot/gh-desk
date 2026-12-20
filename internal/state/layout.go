@@ -22,6 +22,9 @@ type Layout struct {
 
 type layoutFile struct {
 	PreviewHeight int `json:"preview_height,omitempty"`
+	// PreviewHeightNarrow is the preview's height on a narrow screen, kept
+	// apart so that a phone and a desk do not set each other's.
+	PreviewHeightNarrow int `json:"preview_height_narrow,omitempty"`
 	// Scope is the value of list.scope chosen last, with the scope it is
 	// of, so that a value of another scope is not taken for one.
 	Scope *Scope `json:"scope,omitempty"`
@@ -58,9 +61,13 @@ func (l *Layout) read() (layoutFile, error) {
 	return f, nil
 }
 
-// PreviewHeight is the preview pane's height last set, or 0 when none was.
-func (l *Layout) PreviewHeight() (int, error) {
+// PreviewHeight is the preview pane's height last set on a wide screen,
+// or on a narrow one, or 0 when none was.
+func (l *Layout) PreviewHeight(narrow bool) (int, error) {
 	f, err := l.read()
+	if narrow {
+		return max(f.PreviewHeightNarrow, 0), err
+	}
 	return max(f.PreviewHeight, 0), err
 }
 
@@ -74,9 +81,16 @@ func (l *Layout) Scope(kind string) (string, error) {
 	return f.Scope.Value, nil
 }
 
-// SavePreviewHeight keeps the preview pane's height.
-func (l *Layout) SavePreviewHeight(h int) error {
-	return l.update(func(f *layoutFile) { f.PreviewHeight = h })
+// SavePreviewHeight keeps the preview pane's height on a wide screen, or
+// on a narrow one.
+func (l *Layout) SavePreviewHeight(h int, narrow bool) error {
+	return l.update(func(f *layoutFile) {
+		if narrow {
+			f.PreviewHeightNarrow = h
+		} else {
+			f.PreviewHeight = h
+		}
+	})
 }
 
 // SaveScope keeps value as the one chosen of the scope kind; "" for none.

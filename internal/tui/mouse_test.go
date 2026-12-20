@@ -90,11 +90,13 @@ func TestClickPaneTab(t *testing.T) {
 
 type fakeLayout struct {
 	saved  []int
+	narrow []bool
 	scopes []string
 }
 
-func (f *fakeLayout) SavePreviewHeight(h int) error {
+func (f *fakeLayout) SavePreviewHeight(h int, narrow bool) error {
 	f.saved = append(f.saved, h)
+	f.narrow = append(f.narrow, narrow)
 	return nil
 }
 

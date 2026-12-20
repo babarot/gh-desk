@@ -81,6 +81,7 @@ browse = []
 | `v` | `preview_tab` | overview / diff |
 | `z` | `fold` | fold file / part |
 | `p` | `preview` | preview pane |
+| `P` | `preview_full` | preview on the whole screen |
 | `+` | `preview_grow` | taller pane |
 | `-` | `preview_shrink` | shorter pane |
 | `L` | `log` | log |

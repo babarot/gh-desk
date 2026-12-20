@@ -26,8 +26,13 @@ const (
 // pull request under the cursor.
 type pane struct {
 	on bool
-	// height is the pane's lines, borders left out.
-	height int
+	// height is the pane's lines, borders left out, on the screen's form,
+	// narrow as narrow says; other is the height of the other form.
+	height, other int
+	narrow        bool
+	// full is set while the preview takes the whole screen under the
+	// header, in place of the list.
+	full   bool
 	mode   paneMode
 	scroll int
 	// files are the files of each pull request's diff folded or unfolded
@@ -502,8 +507,17 @@ func (m *Model) renderPane(b *strings.Builder, height int) {
 		hint = m.paneHint(p)
 		m.pane.bar = track{}
 		body = m.paneBody(p, n, e, files, height-2)
+		if more := m.paneMore(height - 2); more > 0 && len(body) >= height-2 {
+			// On a narrow screen the pane is short: its last line says
+			// how much is left, and takes it to the whole screen.
+			body[height-3] = st.dim.Render(fmt.Sprintf("… %d more lines · ", more)) + st.blue.Render(m.fullMark()+" shows all")
+		}
 	}
-	b.WriteString(m.paneEdge(st.border, tabs, hint, m.width) + "\n")
+	// The mark that takes the preview to the whole screen and back is at
+	// the border's right end, after what paneEdge fits beside the tabs.
+	mark := m.fullMark()
+	edge := strings.TrimSuffix(m.paneEdge(st.border, tabs, hint, m.width-lipgloss.Width(mark)-1), st.border.Render(" ╮"))
+	b.WriteString(edge + " " + st.blue.Render(mark) + st.border.Render(" ╮") + "\n")
 	for i := 0; i < height-2; i++ {
 		s := ""
 		if i < len(body) {
@@ -518,6 +532,37 @@ func (m *Model) renderPane(b *strings.Builder, height int) {
 		b.WriteString(st.border.Render("│ ") + fit(s, inner) + edge + "\n")
 	}
 	b.WriteString(st.border.Render("╰"+strings.Repeat("─", max(m.width-2, 0))+"╯") + "\n")
+}
+
+// paneMore is how many lines of a narrow pane of room lines are not shown
+// past its last, 0 on a wide screen, on the whole screen or with none
+// past it.
+func (m *Model) paneMore(room int) int {
+	b := m.pane.bar
+	if !m.narrow() || m.pane.full || room < 2 || b.total == 0 {
+		return 0
+	}
+	past := b.total - b.first - b.room
+	if past <= 0 {
+		return 0
+	}
+	// The line that says so takes the place of one more.
+	return past + 1
+}
+
+// fullMark is the mark at the right end of the pane's top border: one
+// that takes the preview to the whole screen, or back under the list.
+func (m *Model) fullMark() string {
+	if m.pane.full {
+		return "‹ back"
+	}
+	return "⤢"
+}
+
+// fullMarkAt says x is on fullMark, as renderPane draws it.
+func (m *Model) fullMarkAt(x int) bool {
+	w := lipgloss.Width(m.fullMark())
+	return x >= m.width-2-w && x < m.width-2
 }
 
 // paneTabs are the pane's tabs as its top border draws them.
@@ -539,11 +584,12 @@ func (m *Model) paneHint(p model.PR) []string {
 func (m *Model) hintLinks(p model.PR, tabs int) []link {
 	// The name is the first part, so it is there while any part is.
 	hint := m.paneHint(p)
-	n := paneEdgeParts(tabs, hint, m.width)
+	w := m.width - lipgloss.Width(m.fullMark()) - 1
+	n := paneEdgeParts(tabs, hint, w)
 	if n == 0 {
 		return nil
 	}
-	return []link{{x: m.width - 2 - lipgloss.Width(strings.Join(hint[:n], " · ")), w: lipgloss.Width(p.Key.String()), url: m.prURL(p)}}
+	return []link{{x: w - 2 - lipgloss.Width(strings.Join(hint[:n], " · ")), w: lipgloss.Width(p.Key.String()), url: m.prURL(p)}}
 }
 
 // diffTabName is the name of the pane's diff tab, with the count of files

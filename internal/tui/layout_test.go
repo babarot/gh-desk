@@ -269,3 +269,94 @@ func TestTabNameOpensTheTabList(t *testing.T) {
 		t.Fatalf("choosing the second tab: list %v, tab %d", m.tabList, m.cur)
 	}
 }
+
+// P takes the preview to the whole screen and esc brings it back; the
+// mark at the right end of its border does both on a click, at any width.
+func TestPreviewTakesTheWholeScreen(t *testing.T) {
+	for _, w := range []int{52, 140} {
+		m := start(t, fixture(), keymap.Default())
+		m.Update(tea.WindowSizeMsg{Width: w, Height: 36})
+		press(m, "P")
+		s := screen(m)
+		if !m.fullPane() || strings.Contains(s, "requested from you") || !strings.Contains(s, "‹ back") {
+			t.Fatalf("%d wide: P did not take the preview to the whole screen:\n%s", w, s)
+		}
+		press(m, "esc")
+		if m.fullPane() || !strings.Contains(screen(m), "requested from you") {
+			t.Fatalf("%d wide: esc did not bring the list back:\n%s", w, screen(m))
+		}
+		top := m.paneTop(m.layout())
+		mouseAt(m, tea.MouseClickMsg{X: w - 3, Y: top, Button: tea.MouseLeft})
+		if !m.fullPane() {
+			t.Fatalf("%d wide: a click on ⤢ at line %d did not take it to the whole screen:\n%s", w, top, screen(m))
+		}
+		if l := strings.Split(screen(m), "\n")[m.paneTop(m.layout())]; !strings.Contains(l, "‹ back") {
+			t.Fatalf("%d wide: the whole-screen pane does not start at its top: %q", w, l)
+		}
+		mouseAt(m, tea.MouseClickMsg{X: w - 4, Y: m.paneTop(m.layout()), Button: tea.MouseLeft})
+		if m.fullPane() {
+			t.Fatalf("%d wide: a click on ‹ back did not bring the list back", w)
+		}
+	}
+}
+
+// On a narrow screen the pane's last line says how much is past it, and
+// a click on it takes the preview to the whole screen.
+func TestNarrowPaneTellsWhatIsPastIt(t *testing.T) {
+	m := start(t, fixture(), keymap.Default())
+	m.Update(tea.WindowSizeMsg{Width: 52, Height: 36})
+	lines := strings.Split(screen(m), "\n")
+	y := -1
+	for i, l := range lines {
+		if strings.Contains(l, "more lines") {
+			y = i
+		}
+	}
+	if y < 0 {
+		t.Fatalf("the pane does not say what is past it:\n%s", screen(m))
+	}
+	mouseAt(m, tea.MouseClickMsg{X: 4, Y: y, Button: tea.MouseLeft})
+	if !m.fullPane() {
+		t.Fatalf("a click on the line did not take the preview to the whole screen")
+	}
+}
+
+// A narrow screen and a wide one each keep their own height of the pane,
+// and each is saved as its own.
+func TestPaneHeightIsKeptByForm(t *testing.T) {
+	lay := &fakeLayout{}
+	set := testSettings()
+	set.Layout = lay
+	set.PreviewHeight, set.PaneHeight, set.NarrowPaneHeight = 10, 12, 8
+	m := New(fixture(), &fakeRunner{}, &fakeClaude{}, keymap.Default(), nil, set)
+	m.Update(tea.WindowSizeMsg{Width: 140, Height: 40})
+	if m.pane.height != 12 {
+		t.Fatalf("wide: height %d, want 12", m.pane.height)
+	}
+	m.Update(tea.WindowSizeMsg{Width: 52, Height: 40})
+	if m.pane.height != 8 {
+		t.Fatalf("narrow: height %d, want 8", m.pane.height)
+	}
+	run(m, m.resizePane(9))
+	m.Update(tea.WindowSizeMsg{Width: 140, Height: 40})
+	if m.pane.height != 12 {
+		t.Fatalf("wide again: height %d, want 12 kept", m.pane.height)
+	}
+	if len(lay.narrow) == 0 || !lay.narrow[len(lay.narrow)-1] {
+		t.Fatalf("the narrow height was not saved as the narrow one: %v", lay.narrow)
+	}
+}
+
+// A screen too short for the pane keeps the list while the preview is
+// set to the whole screen, and draws without a panic at any height.
+func TestWholeScreenOnAShortScreen(t *testing.T) {
+	m := start(t, fixture(), keymap.Default())
+	m.Update(tea.WindowSizeMsg{Width: 140, Height: 36})
+	press(m, "P")
+	for h := 1; h < 14; h++ {
+		m.Update(tea.WindowSizeMsg{Width: 140, Height: h})
+		screen(m)
+		m.Update(tea.WindowSizeMsg{Width: 52, Height: h})
+		screen(m)
+	}
+}

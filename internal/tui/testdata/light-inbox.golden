@@ -19,7 +19,7 @@ desk // @me    1 review (3)   2 mine (1)   3 involved (0)   4 inbox (1)
 
 
 
-╭  overview   diff (2)  ────────────────────────────────────────────────────────────────────────────────── acme/api#12 · J/K · v ╮
+╭  overview   diff (2)  ──────────────────────────────────────────────────────────────────────────────── acme/api#12 · J/K · v ⤢ ╮
 │ #12 Add retries to the client                                                       alice │ status    open                     │
 │ ▾ description ─────────────────────────────────────────────────────────────────────────── │ merge     approve → merge now      │
 │ │ What                                                                                    │ requested me @core                 │
@@ -62,8 +62,9 @@ L4 2-68 fg=#9ca0b0
 L21 0-1 fg=#bcc0cc
 L21 2-12 fg=#4c4f69 bg=#bbcef5 bold
 L21 14-22 fg=#6c6f85
-L21 24-106 fg=#bcc0cc
-L21 107-128 fg=#9ca0b0
+L21 24-104 fg=#bcc0cc
+L21 105-126 fg=#9ca0b0
+L21 127-128 fg=#1e66f5
 L21 129-130 fg=#bcc0cc
 L22 0-1 fg=#bcc0cc
 L22 2-5 fg=#9ca0b0

@@ -43,6 +43,11 @@ func (m *Model) listKey(k string) tea.Cmd {
 		return tea.Quit
 	case k == keymap.Back:
 		switch {
+		case m.pane.full:
+			// The whole-screen preview is a level over the list: esc
+			// steps out of it first.
+			m.pane.full = false
+			return m.ensure()
 		case len(m.selected) > 0:
 			m.clearSelection()
 		case m.filter != "" || t.ruleFilter != nil:
@@ -133,6 +138,9 @@ func (m *Model) listKey(k string) tea.Cmd {
 		return m.openLog()
 	case is("preview"):
 		m.pane.on = !m.pane.on
+		return m.ensure()
+	case is("preview_full"):
+		m.pane.full = !m.pane.full
 		return m.ensure()
 	case is("preview_grow"):
 		return m.resizePane(m.pane.height + 1)
@@ -435,7 +443,35 @@ type layout struct {
 	list, pane int
 }
 
-func (m *Model) layout() layout { return m.layoutFor(m.pane.on || m.logInPane()) }
+func (m *Model) layout() layout {
+	if m.fullPane() {
+		return layout{pane: m.height - 2 - m.fullTop()}
+	}
+	return m.listLayout()
+}
+
+// listLayout is the layout with the list shown, as it is under the
+// whole-screen preview: what keeps the cursor in sight counts by it, so
+// that leaving the preview finds the list as it was.
+func (m *Model) listLayout() layout { return m.layoutFor(m.pane.on || m.logInPane()) }
+
+// fullPane says the preview takes the whole screen under the header, in
+// place of the list. The log viewer and Claude, which take the pane's
+// place, keep it under the list; a screen too short for the pane's fewest
+// lines keeps the list, as it would with the pane under it.
+func (m *Model) fullPane() bool {
+	return m.pane.full && !m.logInPane() && !m.claudeOpen && m.height-2-m.fullTop()-2 >= minPaneHeight
+}
+
+// fullTop is the line the whole-screen preview starts on: under the
+// header, its narrow second line and the filter line, where the list's
+// column header was.
+func (m *Model) fullTop() int {
+	if m.narrow() {
+		return m.top() + 1
+	}
+	return m.top()
+}
 
 // layoutFor is the layout with the bottom pane shown or not; the log
 // viewer takes its place when the screen is narrow, whether the preview
@@ -462,7 +498,7 @@ func (m *Model) layoutFor(on bool) layout {
 }
 
 // listHeight is how many lines the rows of the tab shown take.
-func (m *Model) listHeight() int { return m.rowLines(m.tab(), m.layout().list) }
+func (m *Model) listHeight() int { return m.rowLines(m.tab(), m.listLayout().list) }
 
 // rowLines are the lines of a list of height lines that t's rows take:
 // while the tab leaves some out, its last line says how many, whatever
@@ -772,7 +808,7 @@ func (m *Model) onScreen(k model.PRKey) bool {
 		return false
 	}
 	rs := m.rows(t)
-	for _, l := range m.listPlan(t, m.layout().list).lines {
+	for _, l := range m.listPlan(t, m.listLayout().list).lines {
 		switch r := rs[l.row]; {
 		case r.kind == rowPR && r.pr.Key == k:
 			return true

@@ -19,7 +19,7 @@ desk // @me    1 review (3)   2 mine (1)   3 involved (0)   4 inbox (1)
                        │   >               next in the scope                                              │
                        │   <               previous in the scope                                          │
                        │   O               choose in the scope                                            │
-╭  overview   diff (2) │   u               clear / restore selection                                      │acme/api#12 · J/K · v ╮
+╭  overview   diff (2) │   u               clear / restore selection                                      │me/api#12 · J/K · v ⤢ ╮
 │ #12 Add retries to th│   A               approve                                                        │n                     │
 │ ▾ description ───────│   M               merge                                                          │rove → merge now      │
 │ │ What               │   X               stop                                                           │@core                 │
@@ -30,7 +30,7 @@ desk // @me    1 review (3)   2 mine (1)   3 involved (0)   4 inbox (1)
 │ │ ✓ test             │   i               ask claude about it                                            │ago                   │
 │ ╵                    │   o               browser                                                        │                      │
 │                      │   y               copy url                                                       │                      │
-╰──────────────────────╰─────────────────────────────────────────────────────────────── ↓ 23 · j k wheel ─╯──────────────────────╯
+╰──────────────────────╰─────────────────────────────────────────────────────────────── ↓ 24 · j k wheel ─╯──────────────────────╯
 
 esc close
 -- styles --

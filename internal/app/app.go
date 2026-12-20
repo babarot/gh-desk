@@ -187,10 +187,13 @@ func assemble(cfg config.File, warns []string, e env, log *slog.Logger) parts {
 	set.Release = releaseOf(cfg, e, log)
 	layout := state.OpenLayout(e.stateDir)
 	set.Layout = layout
-	if h, err := layout.PreviewHeight(); err != nil {
+	if h, err := layout.PreviewHeight(false); err != nil {
 		log.Warn("could not read the pane's height last set", "err", err.Error())
 	} else {
 		set.PaneHeight = h
+	}
+	if h, err := layout.PreviewHeight(true); err == nil {
+		set.NarrowPaneHeight = h
 	}
 	if set.Scope != "" {
 		if v, err := layout.Scope(set.Scope); err != nil {
