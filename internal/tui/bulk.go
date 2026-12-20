@@ -916,7 +916,8 @@ func (m *Model) renderBulk() []string {
 		if b.kind == runner.Review && !b.approves() {
 			words = "send"
 		}
-		feet = []string{"", m.bulkButtons(words, inner), ask}
+		// A line apart from the question, so that they read as their own row.
+		feet = []string{"", m.bulkButtons(words, inner), "", ask}
 	}
 	foot, inputAt := m.withCloseFoot(feet, inner)
 	title := verb
@@ -928,8 +929,9 @@ func (m *Model) renderBulk() []string {
 	b.rows = bodyRows(m.popupHeight(), foot)
 	m.placeCloseInput(out, foot, inputAt)
 	if buttons {
-		// Above the question and the bottom edge, the last lines drawn.
-		b.buttonsAt = len(out) - 3
+		// Above the line between them, the question and the bottom edge,
+		// the last lines drawn.
+		b.buttonsAt = len(out) - 4
 	}
 	return out
 }

@@ -6,5 +6,6 @@
 │ GitHub cannot take an approval or a merge back. Each acts only on the head shown when it was read.         │
 │                                                                                                            │
 │ [ cancel ]   [ approve and merge ]                                                                         │
+│                                                                                                            │
 │ approve and merge this pull request? y yes · esc no                                                        │
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
