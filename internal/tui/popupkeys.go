@@ -262,15 +262,15 @@ func (m *Model) popupFootText(p popupSpec) string {
 // popupKeyLine are the hints of the popup of p on the key line: only its
 // most important keys, and what esc does (ADR-125, in place of ADR-024's
 // rule for them). The rest are in the popup's frame.
-func (m *Model) popupKeyLine(p popupSpec) []string {
+func (m *Model) popupKeyLine(p popupSpec) []keyHint {
 	hs, esc := m.popupHints(p)
-	var out []string
+	var out []keyHint
 	for _, h := range hs {
 		if h.keyLine {
-			out = append(out, m.hintPart(h.key, h.words))
+			out = append(out, keyHint{m.hintPart(h.key, h.words), h.key})
 		}
 	}
-	return append(out, m.hintPart(keymap.Back, esc))
+	return append(out, keyHint{m.hintPart(keymap.Back, esc), keymap.Back})
 }
 
 // hintPart is a key and what it does, or words alone with no key.
