@@ -483,12 +483,13 @@ func (m *Model) renderPane(b *strings.Builder, height int) {
 	st := m.st
 	inner := max(m.width-4, 10)
 	p, n, ok := m.currentPR()
-	var tabs, hint string
+	var tabs string
+	var hint []string
 	var body []string
 	if !ok {
 		tabs = st.title.Render("preview")
 		if r, isRow := m.current(); isRow && r.kind == rowGroup {
-			hint = fmt.Sprintf("%d pull requests", r.count)
+			hint = []string{fmt.Sprintf("%d pull requests", r.count)}
 			body = []string{st.muted.Render(m.firstKey("menu") + " to fold or unfold")}
 		}
 	} else {
@@ -502,10 +503,7 @@ func (m *Model) renderPane(b *strings.Builder, height int) {
 		m.pane.bar = track{}
 		body = m.paneBody(p, n, e, files, height-2)
 	}
-	top := st.border.Render("╭ ") + tabs + " "
-	right := " " + st.dim.Render(hint) + st.border.Render(" ╮")
-	fill := m.width - lipgloss.Width(top) - lipgloss.Width(right)
-	b.WriteString(top + st.border.Render(strings.Repeat("─", max(fill, 0))) + right + "\n")
+	b.WriteString(m.paneEdge(st.border, tabs, hint, m.width) + "\n")
 	for i := 0; i < height-2; i++ {
 		s := ""
 		if i < len(body) {
@@ -529,21 +527,23 @@ func (m *Model) paneTabs(p model.PR) string {
 }
 
 // paneHint is what the pane's top border says at its right of the pull
-// request shown: its name, which a click opens, and the pane's keys.
-func (m *Model) paneHint(p model.PR) string {
-	return p.Key.String() + " · " + m.firstKey("preview_down") + "/" + m.firstKey("preview_up") + " · " + m.firstKey("preview_tab")
+// request shown: its name, which a click opens, and the pane's keys. On a
+// narrow screen the keys go first (paneEdge).
+func (m *Model) paneHint(p model.PR) []string {
+	return []string{p.Key.String(), m.firstKey("preview_down") + "/" + m.firstKey("preview_up"), m.firstKey("preview_tab")}
 }
 
 // hintLinks are the links of the pane's top border, by the cells of the
 // screen: the name of the pull request shown. The border is drawn as
 // renderPane does, with the hint at its right end.
 func (m *Model) hintLinks(p model.PR, tabs int) []link {
-	hint := lipgloss.Width(m.paneHint(p))
-	// "╭ ", the tabs and a space; a space before the hint and " ╮" after.
-	if 2+tabs+1+1+hint+2 > m.width {
+	// The name is the first part, so it is there while any part is.
+	hint := m.paneHint(p)
+	n := paneEdgeParts(tabs, hint, m.width)
+	if n == 0 {
 		return nil
 	}
-	return []link{{x: m.width - 2 - hint, w: lipgloss.Width(p.Key.String()), url: m.prURL(p)}}
+	return []link{{x: m.width - 2 - lipgloss.Width(strings.Join(hint[:n], " · ")), w: lipgloss.Width(p.Key.String()), url: m.prURL(p)}}
 }
 
 // diffTabName is the name of the pane's diff tab, with the count of files

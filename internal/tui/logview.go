@@ -215,13 +215,7 @@ func (m *Model) viewerBox(title, right string, body []string, w, n int) []string
 	st := m.st
 	st.border = st.focus
 	inner := w - 4
-	top := st.border.Render("╭ ") + title + " "
-	tail := " " + st.dim.Render(right) + st.border.Render(" ╮")
-	if lipgloss.Width(top)+lipgloss.Width(tail) > w {
-		tail = st.border.Render(" ╮")
-	}
-	fill := w - lipgloss.Width(top) - lipgloss.Width(tail)
-	out := []string{top + st.border.Render(strings.Repeat("─", max(fill, 0))) + tail}
+	out := []string{m.paneEdge(st.border, title, []string{right}, w)}
 	for i := range n {
 		s := ""
 		if i < len(body) {
