@@ -23,12 +23,13 @@ The claude pane and the log viewer take the keys too, but are not popups (ADR-07
 | compose (comment, review) | `compose` | `comment`, `review` | text box | wide |
 | picker | `picker` | `select_rule` | list | wide |
 | scope chooser | `chooser` | `choose_scope` | text box, list | narrow |
+| tab list | `tabList` | a click on the tab's name in the narrow header | list | narrow |
 | notifications | `notesAt` | `events` | list | wide |
 | triage | `triage` (`open`) | `triage` | body, text box; a list of names while `#` or `@` is typed; a search of the questions | wide |
 | `?` list | `help` | `help` | body | narrow |
 | release notes | `relBox` (with `help`) | `release_notes` | body | wide |
 
-Which one is open is read in a fixed order in `Model.key` and `View`: confirm, notifications, picker, chooser, menu, triage, then `?` and its release notes. Compose is read after them, since the confirm takes its place while open (ADR-121).
+Which one is open is read in a fixed order in `Model.key` and `View`: confirm, notifications, picker, chooser, tab list, menu, triage, then `?` and its release notes. Compose is read after them, since the confirm takes its place while open (ADR-121).
 
 ## Parts and their keys
 
@@ -48,7 +49,7 @@ A popup's own keys are declared for the state it is in, and are read after the k
 
 ### How it is built
 
-A popup is its declaration, a `popupSpec` in [popupkeys.go](../../internal/tui/popupkeys.go) built for the state it is in (`menuSpec`, `pickSpec`, `notesSpec`, `chooserSpec`, `helpSpec`, `releaseSpec`, `bulkSpec`, `composeSpec`, `triageSpec`), built again for each key and each draw, so building one changes nothing. It holds the popup's parts and its own keys, how to draw its box (`draw`), where its text box's cursor is, and the keys and mouse input it takes before the shared layer (`key`, `mouse`).
+A popup is its declaration, a `popupSpec` in [popupkeys.go](../../internal/tui/popupkeys.go) built for the state it is in (`menuSpec`, `pickSpec`, `notesSpec`, `chooserSpec`, `tabListSpec`, `helpSpec`, `releaseSpec`, `bulkSpec`, `composeSpec`, `triageSpec`), built again for each key and each draw, so building one changes nothing. It holds the popup's parts and its own keys, how to draw its box (`draw`), where its text box's cursor is, and the keys and mouse input it takes before the shared layer (`key`, `mouse`).
 
 `openPopup` in [view.go](../../internal/tui/view.go) is the one place that says which popup is open. Everything else reads the declaration it gives: `Model.key` and `popupMouse` hand keys and mouse input to the shared layer, `render` places the popup and draws it, `placePopup` measures it, and `hints` takes the key line from it. A new popup is a declaration and a case in `openPopup`, and nothing more.
 
@@ -63,7 +64,9 @@ A popup is its declaration, a `popupSpec` in [popupkeys.go](../../internal/tui/p
 
 A popup is placed when it opens with none open (`placePopup` in [popup.go](../../internal/tui/popup.go), called from `render` in [view.go](../../internal/tui/view.go)): a quarter down the screen, or centered when that would leave less room under it than above it, and never above `popupTopMost` (ADR-127). The row is kept in `Model.popTop` while popups are open, so one taking the place of another opens there, and is decided again on a resize or when a popup opens after all have closed. From that row a popup grows down to `popupHeight` and scrolls its body past it, keeping its foot in sight.
 
-Its width is `popupWidth`, narrow or wide from two constants there; a popup that takes the place of another (the confirm popup of a review) is as wide as the one it replaces.
+Its width is `popupWidth`, narrow or wide from two constants there; a popup that takes the place of another (the confirm popup of a review) is as wide as the one it replaces. On a screen under `narrowWidth` every popup is as wide as the screen ([ADR-135](../adr/135-a-popup-on-a-narrow-screen-takes-its-whole-width.md)).
+
+The keys at a popup's foot come from `popupFootLines` (or `keyLines`, for a popup that lays out its own), which breaks them into lines between keys, so the frame cuts none. On a narrow screen the menu draws an item as a line, and what the item under the cursor does under the list, as many lines as the longest takes.
 
 ## Diagrams
 
@@ -88,6 +91,7 @@ flowchart TB
     P2["picker: list"]
     P3["notifications: list"]
     P4["scope chooser: text box, list"]
+    P10["tab list: list"]
     P5["compose: text box"]
     P6["confirm: body, question, text box for a close"]
     P7["triage: body, text box, list of names"]

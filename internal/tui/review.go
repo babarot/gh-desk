@@ -274,7 +274,8 @@ func (m *Model) renderCompose() ([]string, int) {
 	// Below the box's top edge.
 	at := 1 + len(lines)
 	lines = append(lines, strings.Split(c.ta.View(), "\n")...)
-	lines = append(lines, "", m.popupFoot(m.composeSpec(), ""))
+	lines = append(lines, "")
+	lines = append(lines, m.popupFootLines(m.composeSpec(), "", composeWidth(m.width)-4)...)
 	return box(st, title, lines, composeWidth(m.width)), at
 }
 

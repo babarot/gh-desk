@@ -32,4 +32,4 @@ Columns cost a narrow screen most: each keeps its width on every row, and PR is 
 
 ## Not decided here
 
-- How popups, the preview and the key line fit a narrow screen.
+- How the preview and the key line fit a narrow screen. ADR-135 decides the popups.

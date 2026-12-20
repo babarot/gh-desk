@@ -634,7 +634,7 @@ func (m *Model) renderTriage() ([]string, int) {
 			what = "stopping…"
 		}
 		body = append(body, spaces(chatMargin)+m.working(st.muted, what)+" "+st.dim.Render(elapsed(m.set.Now().Sub(tr.since))))
-		foot = append(foot, m.popupFoot(m.triageSpec(), ""))
+		foot = append(foot, m.popupFootLines(m.triageSpec(), "", inner)...)
 	case tr.search != nil:
 		foot = append(foot, strings.Split(tr.search.input.View(), "\n")...)
 		foot = append(foot, m.searchLines(tr.search, tr.history, inner, searchRows(m.popupHeight()-3, triageSearchRows))...)
@@ -655,7 +655,7 @@ func (m *Model) renderTriage() ([]string, int) {
 		if hint := m.recallHint(&tr.recall, tr.history); hint != "" {
 			lead = hint + st.dim.Render(" · ")
 		}
-		foot = append(foot, m.popupFoot(m.triageSpec(), lead))
+		foot = append(foot, m.popupFootLines(m.triageSpec(), lead, inner)...)
 	default:
 		for i, s := range m.checkPlan() {
 			num := fmt.Sprintf("%d ", i+1)
@@ -673,7 +673,7 @@ func (m *Model) renderTriage() ([]string, int) {
 		if len(tr.actions) > 0 {
 			body = append(body, "")
 		}
-		foot = append(foot, m.popupFoot(m.triageSpec(), ""))
+		foot = append(foot, m.popupFootLines(m.triageSpec(), "", inner)...)
 	}
 	if len(tr.turns) == 0 && !tr.asking {
 		body = append(m.triageWelcome(m.popupHeight()-2-len(foot)), body...)

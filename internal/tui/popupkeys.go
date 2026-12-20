@@ -238,11 +238,15 @@ func (m *Model) popupFootParts(p popupSpec) []string {
 	return append(parts, m.hintPart(keymap.Back, esc))
 }
 
-// popupFoot is the line of keys at the foot of the popup of p, after lead:
-// words of the popup's own, such as the question it asks, which end in
-// their own space or separator.
-func (m *Model) popupFoot(p popupSpec, lead string) string {
-	return lead + strings.Join(m.popupFootParts(p), m.st.dim.Render(" · "))
+// popupFootLines are the keys at the foot of the popup of p, after lead,
+// broken between keys into lines no wider than width, so that the frame
+// cuts none of them on a narrow screen. lead is words of the popup's own,
+// such as the question it asks, which end in their own space or
+// separator, and stays with the first key.
+func (m *Model) popupFootLines(p popupSpec, lead string, width int) []string {
+	parts := m.popupFootParts(p)
+	parts[0] = lead + parts[0]
+	return keyLines(m.st, width, parts...)
 }
 
 // popupFootText is the keys of the popup of p as plain text, for a title.

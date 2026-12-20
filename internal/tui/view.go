@@ -559,6 +559,8 @@ func (m *Model) openPopup() (popupSpec, bool) {
 		return m.pickSpec(), true
 	case m.chooser != nil:
 		return m.chooserSpec(), true
+	case m.tabList != nil:
+		return m.tabListSpec(), true
 	case m.menu != nil:
 		return m.menuSpec(), true
 	case m.triage != nil && m.triage.open:

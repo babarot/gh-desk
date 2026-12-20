@@ -212,3 +212,60 @@ func TestNarrowRowFitsAndKeepsItsPlaces(t *testing.T) {
 		}
 	}
 }
+
+// On a narrow screen a popup is as wide as the screen, and the keys at its
+// foot are never cut by its frame.
+func TestNarrowPopupsTakeTheWidth(t *testing.T) {
+	for _, keys := range [][]string{{"enter"}, {"A"}, {"M"}, {"c"}, {"?"}} {
+		m := start(t, fixture(), keymap.Default())
+		m.Update(tea.WindowSizeMsg{Width: 46, Height: 40})
+		press(m, keys...)
+		screen(m)
+		if m.popupAt.w != 46 {
+			t.Errorf("%v: the popup is %d wide on a screen 46 wide", keys, m.popupAt.w)
+		}
+		if s := screen(m); strings.Contains(s, "· …") || strings.Contains(s, "esc …") {
+			t.Errorf("%v: the foot is cut:\n%s", keys, s)
+		}
+		if s := screen(m); !strings.Contains(s, "esc") {
+			t.Errorf("%v: esc is not told:\n%s", keys, s)
+		}
+	}
+}
+
+// On a narrow screen the menu draws an item as a line, and what the one
+// under the cursor does under the list, keeping its height as it moves.
+func TestNarrowMenuTellsTheItemUnderTheCursor(t *testing.T) {
+	m := start(t, fixture(), keymap.Default())
+	m.Update(tea.WindowSizeMsg{Width: 52, Height: 40})
+	press(m, "enter")
+	its := m.menuItems()
+	h := len(m.renderMenu())
+	for i := range its {
+		m.menu.sel = i
+		out := m.renderMenu()
+		if len(out) != h {
+			t.Fatalf("the menu is %d lines on item %d, %d on the first", len(out), i, h)
+		}
+		s := ansi.Strip(strings.Join(out, "\n"))
+		if first := strings.Fields(its[i].about)[0]; !strings.Contains(s, first) {
+			t.Errorf("item %d: %q is not told:\n%s", i, its[i].about, s)
+		}
+	}
+}
+
+// On a narrow screen a click on the tab's name opens the list of the tabs,
+// and choosing one in it goes there.
+func TestTabNameOpensTheTabList(t *testing.T) {
+	m := start(t, fixture(), keymap.Default())
+	m.Update(tea.WindowSizeMsg{Width: 52, Height: 40})
+	h := m.header()
+	mouseAt(m, tea.MouseClickMsg{X: h.tabs[0].x + 2, Y: 0, Button: tea.MouseLeft})
+	if m.tabList == nil {
+		t.Fatalf("a click on the tab's name opened no list:\n%s", screen(m))
+	}
+	press(m, "j", "enter")
+	if m.tabList != nil || m.cur != 1 {
+		t.Fatalf("choosing the second tab: list %v, tab %d", m.tabList, m.cur)
+	}
+}
