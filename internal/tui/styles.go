@@ -16,30 +16,32 @@ import (
 type palette struct {
 	// dark says the palette is for a dark terminal.
 	dark bool
-	// base is the background; surface0 that of the header, the cursor's
-	// row and a choice shown, and surface1 the borders. overlay, dim and
+	// base is the background; surface0 that of the header and a choice
+	// shown, and surface1 the borders. overlay, dim and
 	// subtext0 and subtext1 are text fainter than text, dim the faintest.
 	base, surface0, surface1, overlay, subtext0, subtext1, text, dim color.Color
 	blue, mauve, green, yellow, peach, red, teal                     color.Color
-	// pick and pickSel are the backgrounds of a selected row, and of a
-	// selected row under the cursor; claude and claudeSel those of a row
-	// Claude selected; fresh is that of a row a reading again added or
+	// sel is the background of the row under the cursor, set apart from
+	// the header's surface0, which it would otherwise run into on a narrow
+	// screen; pick and pickSel are the backgrounds of a selected row, and
+	// of a selected row under the cursor; claude and claudeSel those of a
+	// row Claude selected; fresh is that of a row a reading again added or
 	// changed. Left nil, they are worked out.
-	pick, pickSel, claude, claudeSel, fresh color.Color
+	sel, pick, pickSel, claude, claudeSel, fresh color.Color
 }
 
 // shares are how much of a color each background has, laid over base,
 // from 0 to 1: as if the color were drawn at that opacity, which terminals
 // cannot do. A light background needs less of a color to show it.
-type shares struct{ tab, pick, pickSel, claude, claudeSel, fresh float64 }
+type shares struct{ tab, sel, pick, pickSel, claude, claudeSel, fresh float64 }
 
 var (
-	darkShares  = shares{tab: 0.35, pick: 0.16, pickSel: 0.26, claude: 0.12, claudeSel: 0.25, fresh: 0.12}
-	lightShares = shares{tab: 0.25, pick: 0.11, pickSel: 0.24, claude: 0.10, claudeSel: 0.22, fresh: 0.08}
+	darkShares  = shares{tab: 0.35, sel: 0.20, pick: 0.16, pickSel: 0.26, claude: 0.12, claudeSel: 0.25, fresh: 0.12}
+	lightShares = shares{tab: 0.25, sel: 0.14, pick: 0.11, pickSel: 0.24, claude: 0.10, claudeSel: 0.22, fresh: 0.08}
 )
 
 // backgrounds are the backgrounds p does not give, worked out from its
-// colors: blue for the tab shown, mauve for a selected row, teal for one
+// colors: blue for the tab shown and, fainter, for the cursor's row, mauve for a selected row, teal for one
 // Claude selected, and blue for one read again.
 func (p palette) backgrounds() (tab color.Color, q palette) {
 	sh := lightShares
@@ -52,6 +54,7 @@ func (p palette) backgrounds() (tab color.Color, q palette) {
 		}
 		return mix(from, p.base, t)
 	}
+	p.sel = or(p.sel, p.blue, sh.sel)
 	p.pick, p.pickSel = or(p.pick, p.mauve, sh.pick), or(p.pickSel, p.mauve, sh.pickSel)
 	p.claude, p.claudeSel = or(p.claude, p.teal, sh.claude), or(p.claudeSel, p.teal, sh.claudeSel)
 	p.fresh = or(p.fresh, p.blue, sh.fresh)
@@ -107,7 +110,7 @@ func newStyles(p palette) styles {
 		subOn:     lipgloss.NewStyle().Background(p.surface0).Foreground(p.blue).Bold(true),
 		subOff:    fg(p.overlay),
 		colHeader: fg(p.subtext1).Bold(true),
-		sel:       lipgloss.NewStyle().Background(p.surface0),
+		sel:       lipgloss.NewStyle().Background(p.sel),
 		dim:       fg(p.dim),
 		muted:     fg(p.overlay),
 		sub0:      fg(p.subtext0),

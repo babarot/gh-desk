@@ -48,10 +48,10 @@ L10 25-50 fg=#b0b8d1
 L10 106-107 fg=#96bfff
 L11 23-107 fg=#96bfff
 L12 23-24 fg=#96bfff
-L12 25-27 fg=#96bfff bg=#3b3b52
-L12 27-49 fg=#d0d6e8 bg=#3b3b52
-L12 49-56 fg=#96bfff bg=#3b3b52 bold
-L12 56-105 fg=#8888a4 bg=#3b3b52
+L12 25-27 fg=#96bfff bg=#363e58
+L12 27-49 fg=#d0d6e8 bg=#363e58
+L12 49-56 fg=#96bfff bg=#363e58 bold
+L12 56-105 fg=#8888a4 bg=#363e58
 L12 106-107 fg=#96bfff
 L13 23-24 fg=#96bfff
 L13 27-34 fg=#d0d6e8

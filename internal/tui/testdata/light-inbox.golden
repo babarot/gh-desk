@@ -47,17 +47,17 @@ L1 54-57 fg=#9ca0b0
 L1 59-62 fg=#6c6f85 bg=#bbcef5
 L1 62-72 fg=#4c4f69 bg=#bbcef5 bold
 L2 4-127 fg=#5c5f77 bold
-L3 0-4 fg=#1e66f5 bg=#ccd0da
-L3 4-7 fg=#5c5f77 bg=#ccd0da
-L3 7-30 fg=#7c7f93 bg=#ccd0da
-L3 30-62 fg=#4c4f69 bg=#ccd0da
-L3 62-78 fg=#6c6f85 bg=#ccd0da
-L3 78-89 fg=#40a02b bg=#ccd0da
-L3 89-98 fg=#7c7f93 bg=#ccd0da
-L3 98-110 fg=#6c6f85 bg=#ccd0da
-L3 110-114 fg=#40a02b bg=#ccd0da
-L3 114-125 fg=#d20f39 bg=#ccd0da
-L3 125-130 fg=#7c7f93 bg=#ccd0da
+L3 0-4 fg=#1e66f5 bg=#d2def5
+L3 4-7 fg=#5c5f77 bg=#d2def5
+L3 7-30 fg=#7c7f93 bg=#d2def5
+L3 30-62 fg=#4c4f69 bg=#d2def5
+L3 62-78 fg=#6c6f85 bg=#d2def5
+L3 78-89 fg=#40a02b bg=#d2def5
+L3 89-98 fg=#7c7f93 bg=#d2def5
+L3 98-110 fg=#6c6f85 bg=#d2def5
+L3 110-114 fg=#40a02b bg=#d2def5
+L3 114-125 fg=#d20f39 bg=#d2def5
+L3 125-130 fg=#7c7f93 bg=#d2def5
 L4 2-68 fg=#9ca0b0
 L21 0-1 fg=#bcc0cc
 L21 2-12 fg=#4c4f69 bg=#bbcef5 bold

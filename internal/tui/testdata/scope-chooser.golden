@@ -57,11 +57,11 @@ L13 97-98 fg=#706f87
 L13 104-105 fg=#d4b0ff
 L13 106-107 fg=#96bfff
 L14 23-24 fg=#96bfff
-L14 25-29 fg=#96bfff bg=#3b3b52
-L14 29-81 fg=#d0d6e8 bg=#3b3b52
-L14 81-87 fg=#d4b0ff bg=#3b3b52
-L14 87-104 fg=#706f87 bg=#3b3b52
-L14 104-105 fg=#d4b0ff bg=#3b3b52
+L14 25-29 fg=#96bfff bg=#363e58
+L14 29-81 fg=#d0d6e8 bg=#363e58
+L14 81-87 fg=#d4b0ff bg=#363e58
+L14 87-104 fg=#706f87 bg=#363e58
+L14 104-105 fg=#d4b0ff bg=#363e58
 L14 106-107 fg=#96bfff
 L15 23-24 fg=#96bfff
 L15 29-31 fg=#d0d6e8

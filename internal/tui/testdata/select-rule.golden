@@ -44,10 +44,10 @@ L9 10-11 fg=#96bfff
 L9 12-26 fg=#d0d6e8 bold
 L9 27-120 fg=#96bfff
 L10 10-11 fg=#96bfff
-L10 12-16 fg=#96bfff bg=#3b3b52
-L10 16-36 fg=#d0d6e8 bg=#3b3b52
-L10 36-45 fg=#706f87 bg=#3b3b52
-L10 45-118 fg=#8888a4 bg=#3b3b52
+L10 12-16 fg=#96bfff bg=#363e58
+L10 16-36 fg=#d0d6e8 bg=#363e58
+L10 36-45 fg=#706f87 bg=#363e58
+L10 45-118 fg=#8888a4 bg=#363e58
 L10 119-120 fg=#96bfff
 L11 10-11 fg=#96bfff
 L11 16-26 fg=#d0d6e8
