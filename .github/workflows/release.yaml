@@ -38,6 +38,7 @@ jobs:
       - name: Check that main has not moved on
         id: head
         run: |
+          set -o pipefail
           main=$(git ls-remote origin refs/heads/main | cut -f1)
           if [ "$main" = "$GITHUB_SHA" ]; then
             echo "latest=true" >>"$GITHUB_OUTPUT"
@@ -75,6 +76,9 @@ jobs:
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          # A release builds from a clean module cache, so a cache entry that a
+          # pull request run poisoned cannot reach the published binaries
+          cache: false
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
