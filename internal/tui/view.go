@@ -51,7 +51,9 @@ func (m *Model) render() (string, *tea.Cursor) {
 		b.WriteString(fit(m.renderFilter(), m.width) + "\n")
 	}
 	l := m.layout()
-	m.renderList(&b, l.list)
+	if !m.fullPane() {
+		m.renderList(&b, l.list)
+	}
 	switch {
 	case l.pane > 0 && m.logInPane():
 		for _, s := range m.renderViewer(m.width, l.pane) {
@@ -647,6 +649,8 @@ func (m *Model) hints() string {
 	case m.logv != nil:
 		as = []keymap.Action{"log_this_pr", "bottom", "log", "help"}
 		back = "close"
+	case m.fullPane():
+		as = []keymap.Action{"preview_tab", "menu", "help"}
 	case m.claudeShown():
 		// While Claude answers: esc stops it, and chat_close goes back.
 		// One answering in another gh-desk is not stopped here, and

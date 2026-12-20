@@ -71,13 +71,13 @@ func TestHolderUnknown(t *testing.T) {
 func TestLayout(t *testing.T) {
 	dir := t.TempDir()
 	l := OpenLayout(dir)
-	if h, err := l.PreviewHeight(); err != nil || h != 0 {
+	if h, err := l.PreviewHeight(false); err != nil || h != 0 {
 		t.Fatalf("PreviewHeight before any = %d, %v; want 0, nil", h, err)
 	}
-	if err := l.SavePreviewHeight(20); err != nil {
+	if err := l.SavePreviewHeight(20, false); err != nil {
 		t.Fatal(err)
 	}
-	if h, err := OpenLayout(dir).PreviewHeight(); err != nil || h != 20 {
+	if h, err := OpenLayout(dir).PreviewHeight(false); err != nil || h != 20 {
 		t.Fatalf("PreviewHeight = %d, %v; want 20, nil", h, err)
 	}
 }
@@ -90,13 +90,13 @@ func TestLayoutScope(t *testing.T) {
 	if v, err := l.Scope("owner"); err != nil || v != "" {
 		t.Fatalf("Scope before any = %q, %v", v, err)
 	}
-	if err := l.SavePreviewHeight(12); err != nil {
+	if err := l.SavePreviewHeight(12, false); err != nil {
 		t.Fatal(err)
 	}
 	if err := l.SaveScope("owner", "acme"); err != nil {
 		t.Fatal(err)
 	}
-	if err := l.SavePreviewHeight(14); err != nil {
+	if err := l.SavePreviewHeight(14, false); err != nil {
 		t.Fatal(err)
 	}
 	l = OpenLayout(dir)
@@ -106,7 +106,7 @@ func TestLayoutScope(t *testing.T) {
 	if v, _ := l.Scope("repo"); v != "" {
 		t.Errorf("Scope(repo) = %q; want none, as acme is an owner", v)
 	}
-	if h, _ := l.PreviewHeight(); h != 14 {
+	if h, _ := l.PreviewHeight(false); h != 14 {
 		t.Errorf("PreviewHeight = %d; want 14", h)
 	}
 }

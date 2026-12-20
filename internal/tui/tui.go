@@ -55,7 +55,9 @@ type Source interface {
 // Layout keeps how the screen was left, for the next launch. The app
 // package passes the state package's Layout.
 type Layout interface {
-	SavePreviewHeight(h int) error
+	// SavePreviewHeight keeps the pane's height on a wide screen, or on a
+	// narrow one.
+	SavePreviewHeight(h int, narrow bool) error
 	// SaveScope keeps value, "" for none, as the one chosen of the scope
 	// kind.
 	SaveScope(kind, value string) error
@@ -113,6 +115,9 @@ type Settings struct {
 	// PaneHeight is the pane's lines last set with the mouse or keys; 0
 	// when none was, and PreviewHeight is taken.
 	PaneHeight int
+	// NarrowPaneHeight is the same on a narrow screen, which keeps its own
+	// (ADR-136); 0 takes the height of a wide one.
+	NarrowPaneHeight int
 	// DefaultPaneHeight is the pane's lines when neither PreviewHeight nor
 	// PaneHeight gives them: opened after starting hidden.
 	DefaultPaneHeight int
@@ -391,7 +396,8 @@ func New(src Source, run Runner, cl Claude, km keymap.Map, log *slog.Logger, set
 		}
 		m.tabs = append(m.tabs, newTab(t))
 	}
-	m.pane = pane{on: set.PreviewHeight > 0, height: cmp.Or(set.PaneHeight, set.PreviewHeight, set.DefaultPaneHeight), files: map[model.PRKey]map[string]bool{}, file: map[model.PRKey]string{}, tabRow: -1, folded: map[string]bool{}}
+	wide := cmp.Or(set.PaneHeight, set.PreviewHeight, set.DefaultPaneHeight)
+	m.pane = pane{on: set.PreviewHeight > 0, height: wide, other: cmp.Or(set.NarrowPaneHeight, wide), files: map[model.PRKey]map[string]bool{}, file: map[model.PRKey]string{}, tabRow: -1, folded: map[string]bool{}}
 	if set.OpenOnDiff {
 		m.pane.mode = paneDiff
 	}
@@ -508,6 +514,12 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
+		if m.narrow() != m.pane.narrow {
+			// Each form keeps its own height: the one set on a phone does
+			// not change the desk's (ADR-136).
+			m.pane.height, m.pane.other = m.pane.other, m.pane.height
+			m.pane.narrow = m.narrow()
+		}
 		// A popup open is placed again on the new screen.
 		m.popTop = 0
 		if m.logInPane() && m.layout().pane == 0 {

@@ -139,7 +139,12 @@ func (m *Model) wheel(msg tea.MouseWheelMsg) tea.Cmd {
 }
 
 // paneTop is the line of the pane's top border.
-func (m *Model) paneTop(l layout) int { return m.top() + 1 + l.list }
+func (m *Model) paneTop(l layout) int {
+	if m.fullPane() {
+		return m.fullTop()
+	}
+	return m.top() + 1 + l.list
+}
 
 // listClick is a click on the list screen. One on a link waits for a
 // second there to open its page; see clickLink.
@@ -190,8 +195,14 @@ func (m *Model) listClick(x, y int, prev *armed) tea.Cmd {
 	}
 	l := m.layout()
 	if top := m.paneTop(l); l.pane > 0 && y == top {
-		// The border carries the pane's tabs; anywhere else on it starts
-		// a resize.
+		// The border carries the pane's tabs and, at its right end, the
+		// mark that takes the preview to the whole screen and back;
+		// anywhere else on it starts a resize, but on the whole screen.
+		if !m.claudeOpen && !m.logInPane() && m.fullMarkAt(x) {
+			m.lastClick = click{}
+			m.pane.full = !m.pane.full
+			return m.ensure()
+		}
 		if p, _, ok := m.currentPR(); ok && !m.claudeOpen {
 			ws := []int{lipgloss.Width(" overview "), lipgloss.Width(" " + m.diffTabName(p) + " ")}
 			if i := spanAt(ws, len(tabGap), x-2); i >= 0 {
@@ -202,7 +213,7 @@ func (m *Model) listClick(x, y int, prev *armed) tea.Cmd {
 				return nil
 			}
 		}
-		m.dragging = true
+		m.dragging = !m.pane.full
 		return nil
 	}
 	// A click on a file tab of the diff shows it, and one on the header
@@ -212,6 +223,11 @@ func (m *Model) listClick(x, y int, prev *armed) tea.Cmd {
 			return nil
 		}
 		r := y - top - 1
+		if room := l.pane - 2; r == room-1 && m.paneMore(room) > 0 {
+			m.lastClick = click{}
+			m.pane.full = true
+			return m.ensure()
+		}
 		if m.pane.mode == paneDiff && r == m.pane.tabRow {
 			// The pane's border and a space come before its lines.
 			m.clickFileTab(x - 2)
@@ -461,9 +477,9 @@ func (m *Model) savePane() tea.Cmd {
 	if m.set.Layout == nil {
 		return nil
 	}
-	h, lay, log := m.pane.height, m.set.Layout, m.log
+	h, narrow, lay, log := m.pane.height, m.pane.narrow, m.set.Layout, m.log
 	return func() tea.Msg {
-		if err := lay.SavePreviewHeight(h); err != nil {
+		if err := lay.SavePreviewHeight(h, narrow); err != nil {
 			log.Warn("could not keep the pane's height", "err", err.Error())
 		}
 		return nil

@@ -1,6 +1,6 @@
 # Reading a pull request
 
-The pane under the list shows the pull request under the cursor. `p` shows or hides it, and `+` and `-`, or dragging its top edge, change its height. The height is kept for the next launch.
+The pane under the list shows the pull request under the cursor. `p` shows or hides it, and `+` and `-`, or dragging its top edge, change its height. The height is kept for the next launch, apart for a terminal narrower than 80 columns, such as a phone's, and a wider one. `P`, or a click on `⤢` at the right end of its top border, shows the pane on the whole screen in place of the list; `esc` or `‹ back` brings the list back, and `j` and `k` still move to the next pull request.
 
 ## Overview
 

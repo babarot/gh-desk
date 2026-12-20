@@ -138,6 +138,7 @@ var Defaults = []Def{
 	{"preview_tab", ScopeList, []string{"v"}, "overview / diff"},
 	{"fold", ScopeList, []string{"z"}, "fold file / part"},
 	{"preview", ScopeList, []string{"p"}, "preview pane"},
+	{"preview_full", ScopeList, []string{"P"}, "preview on the whole screen"},
 	{"preview_grow", ScopeList, []string{"+"}, "taller pane"},
 	{"preview_shrink", ScopeList, []string{"-"}, "shorter pane"},
 	// Opens the log viewer, and closes it from there.
