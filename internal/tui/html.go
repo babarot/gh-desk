@@ -15,6 +15,23 @@ import (
 // Markdown, other tags go and their text stays. The text between tags is
 // Markdown and is left as written, and so are fenced code blocks and code
 // spans, whose < is not a tag. See ADR-020.
+//
+// A <details> outside a table is the exception: it becomes marker lines
+// that bodyLines draws as a summary that folds, with what it holds under
+// it (ADR-139). Only the converter writes the markers: they are taken out
+// of the body, and out of the text it reads, first.
+
+// The markers of a <details>, each on a line of its own: detailsStart, or
+// detailsStart and detailsOpen for <details open>, then the summary's
+// line after summaryMark, then what it holds, then detailsEnd.
+const (
+	detailsStart = "\uE002"
+	detailsOpen  = "o"
+	summaryMark  = "\uE003"
+	detailsEnd   = "\uE004"
+)
+
+var detailsMarks = strings.NewReplacer(detailsStart, "", summaryMark, "", detailsEnd, "")
 
 var (
 	codeSpan    = regexp.MustCompile("`[^`\n]+`")
@@ -25,6 +42,7 @@ var (
 
 // htmlToMarkdown turns the HTML in body into Markdown.
 func htmlToMarkdown(body string) string {
+	body = detailsMarks.Replace(body)
 	if !strings.ContainsAny(body, "<&") {
 		return body
 	}
@@ -150,7 +168,7 @@ func (c *htmlConv) text(raw string) {
 	if c.skip > 0 {
 		return
 	}
-	s := c.unescape(raw)
+	s := detailsMarks.Replace(c.unescape(raw))
 	if c.pre > 0 {
 		c.write(s)
 		return
@@ -198,11 +216,24 @@ func (c *htmlConv) start(name, raw string, z *html.Tokenizer) {
 		if c.cell == nil && len(c.lists) == 0 {
 			c.blank()
 		}
-	case "div", "details", "blockquote":
+	case "details":
+		c.newline()
+		if c.folds() {
+			mark := detailsStart
+			if hasAttr(z, "open") {
+				mark += detailsOpen
+			}
+			c.write(mark + "\n")
+		}
+	case "div", "blockquote":
 		c.newline()
 	case "summary":
 		c.newline()
-		c.write("▸ ")
+		if c.folds() {
+			c.write(summaryMark)
+		} else {
+			c.write("▸ ")
+		}
 		c.inline++
 	case "br":
 		if c.cell != nil || c.inline > 0 {
@@ -279,7 +310,12 @@ func (c *htmlConv) end(name string) {
 		if c.cell == nil && len(c.lists) == 0 {
 			c.blank()
 		}
-	case "div", "details", "blockquote":
+	case "details":
+		c.newline()
+		if c.folds() {
+			c.write(detailsEnd + "\n")
+		}
+	case "div", "blockquote":
 		c.newline()
 	case "strong", "b":
 		c.write("**")
@@ -310,6 +346,23 @@ func (c *htmlConv) end(name string) {
 		c.tables = max(c.tables-1, 0)
 	case "script", "style":
 		c.skip = max(c.skip-1, 0)
+	}
+}
+
+// folds reports whether a <details> read now folds: one in a table is
+// read as text of its cell, as other tags are.
+func (c *htmlConv) folds() bool { return c.cell == nil && c.tables == 0 }
+
+// hasAttr reports whether the tag read last has the attribute name.
+func hasAttr(z *html.Tokenizer, name string) bool {
+	for {
+		k, _, more := z.TagAttr()
+		if string(k) == name {
+			return true
+		}
+		if !more {
+			return false
+		}
 	}
 }
 

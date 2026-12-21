@@ -410,8 +410,9 @@ var (
 // text. It is drawn from its Markdown, its HTML turned into Markdown, or,
 // when the config asks for it as written, HTML comments and some tags go,
 // headings stand out and prose wraps at the edge, while tables and code
-// blocks are cut instead, as wrapping would break their columns.
-func (m *Model) bodyLines(body string, width int) []line {
+// blocks are cut instead, as wrapping would break their columns. part
+// names the body for the folds of its <details>; see detailsLines.
+func (m *Model) bodyLines(body string, width int, part string) []line {
 	if strings.TrimSpace(body) == "" {
 		return []line{{text: m.st.dim.Render("no description")}}
 	}
@@ -419,7 +420,7 @@ func (m *Model) bodyLines(body string, width int) []line {
 	width = max(width, 10)
 	if !m.set.PlainDescription {
 		body = zeroWidth.Replace(mdLinkRe.ReplaceAllString(htmlToMarkdown(body), "$1"))
-		return m.markdownLines(strings.TrimRight(body, " \t\n"), width)
+		return m.detailsLines(detailsTree(strings.TrimRight(body, " \t\n")), width, part)
 	}
 	body = htmlTag.ReplaceAllString(htmlComment.ReplaceAllString(body, ""), "")
 	body = zeroWidth.Replace(mdLinkRe.ReplaceAllString(body, "$1"))

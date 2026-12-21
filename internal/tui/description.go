@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 
 	"charm.land/lipgloss/v2"
@@ -168,7 +169,7 @@ func (m *Model) descLines(p model.PR, width int) []line {
 	end := func() { out = append(out, line{text: st.border.Render("╵")}) }
 	indent := func(ls []line, by string) {
 		for _, l := range ls {
-			out = append(out, line{text: gutter + by + l.text})
+			out = append(out, line{text: gutter + by + l.text, head: l.head, part: l.part})
 		}
 	}
 	d := m.cache.details[p.Key]
@@ -179,7 +180,7 @@ func (m *Model) descLines(p model.PR, width int) []line {
 		case d.err != nil:
 			out = append(out, line{text: gutter + m.errText(d.err)})
 		default:
-			indent(m.bodyLines(d.val.Body, width-2), "")
+			indent(m.bodyLines(d.val.Body, width-2, "desc/"+p.Key.String()), "")
 		}
 		end()
 	}
@@ -223,7 +224,7 @@ func (m *Model) descLines(p model.PR, width int) []line {
 					s += "  " + st.dim.Render(shortAge(m.set.Now().Sub(c.Created))+" ago")
 				}
 				out = append(out, line{text: s, links: links})
-				indent(m.bodyLines(c.Body, width-4), "  ")
+				indent(m.bodyLines(c.Body, width-4, "comment/"+p.Key.String()+"/"+strconv.Itoa(i)), "  ")
 			}
 			end()
 		}

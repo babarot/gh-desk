@@ -1,0 +1,77 @@
+package tui
+
+import (
+	"strings"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/babarot/gh-desk/internal/tui/keymap"
+)
+
+func TestDetailsFold(t *testing.T) {
+	m := start(t, fixture(), keymap.Default())
+	body := "Before\n<details><summary>Outer</summary>\n\nout text\n<details open><summary>Inner</summary>in text</details>\n</details>\n<details>no summary</details>\nAfter"
+	draw := func() string {
+		var got []string
+		for _, l := range m.bodyLines(body, 30, "b") {
+			got = append(got, ansi.Strip(l.text))
+		}
+		return strings.Join(got, "\n")
+	}
+	// Closed unless written open, as GitHub shows them.
+	if got, want := draw(), "Before\n▸ Outer\n▸ Details\nAfter"; got != want {
+		t.Errorf("closed:\n%s\nwant:\n%s", got, want)
+	}
+	// Opened, what it holds is indented under it, the inner one open as written.
+	m.pane.folded["b/details/0"] = true
+	if got, want := draw(), "Before\n▾ Outer\n  out text\n  ▾ Inner\n    in text\n▸ Details\nAfter"; got != want {
+		t.Errorf("outer open:\n%s\nwant:\n%s", got, want)
+	}
+	m.pane.folded["b/details/1"] = true
+	if got, want := draw(), "Before\n▾ Outer\n  out text\n  ▸ Inner\n▸ Details\nAfter"; got != want {
+		t.Errorf("inner folded:\n%s\nwant:\n%s", got, want)
+	}
+	// The third is counted after the inner one, folded or not.
+	m.pane.folded["b/details/2"] = true
+	if got := draw(); !strings.HasSuffix(got, "▾ Details\n  no summary\nAfter") {
+		t.Errorf("third open:\n%s", got)
+	}
+}
+
+func TestDetailsUnbalanced(t *testing.T) {
+	m := start(t, fixture(), keymap.Default())
+	var got []string
+	for _, l := range m.bodyLines("a</details>b\n<details open><summary>S</summary>c", 30, "") {
+		got = append(got, ansi.Strip(l.text))
+	}
+	if s, want := strings.Join(got, "\n"), "a\nb\n▾ S\n  c"; s != want {
+		t.Errorf("lines:\n%s\nwant:\n%s", s, want)
+	}
+}
+
+func TestDetailsFoldInPane(t *testing.T) {
+	f := fixture()
+	d := f.details[key("acme", "api", 12)]
+	d.Body = "<details><summary>Release notes</summary>\n\nHidden line.\n</details>"
+	f.details[key("acme", "api", 12)] = d
+	m := start(t, f, keymap.Default())
+	if s := screen(m); !strings.Contains(s, "▸ Release notes") || strings.Contains(s, "Hidden line.") {
+		t.Fatalf("not drawn closed:\n%s", s)
+	}
+	// A click on its summary opens it, and another closes it.
+	x, y := lineOf(t, m, "▸ Release notes")
+	mouseAt(m, tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
+	if s := screen(m); !strings.Contains(s, "▾ Release notes") || !strings.Contains(s, "Hidden line.") {
+		t.Fatalf("a click did not open it:\n%s", s)
+	}
+	mouseAt(m, tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
+	if s := screen(m); strings.Contains(s, "Hidden line.") {
+		t.Errorf("a second click did not close it:\n%s", s)
+	}
+	// The fold is kept for this pull request only.
+	if _, ok := m.pane.folded["desc/acme/api#12/details/0"]; !ok {
+		t.Errorf("the fold is not kept per pull request: %v", m.pane.folded)
+	}
+}
