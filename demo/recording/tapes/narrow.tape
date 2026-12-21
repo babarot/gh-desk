@@ -1,5 +1,5 @@
-# gh-desk on a narrow terminal, such as a phone held upright: the packed
-# rows, the menu, the preview on the whole screen, and a confirm popup.
+# gh-desk on a narrow terminal, such as a phone held upright: two pull
+# requests selected and approved at once, then one read on the whole screen.
 #
 # Run with: mise run demo narrow
 # gh-desk runs for real against a made-up GitHub and Claude (demo/internal/recording).
@@ -26,44 +26,38 @@ Sleep 500ms
 Type "gh desk"
 Sleep 400ms
 Enter
-Sleep 3.5s
+Sleep 3s
 
-# Move down the packed rows
+# Select two pull requests; space moves on to the next row
 Type "j"
-Sleep 700ms
-Type "j"
-Sleep 700ms
-Type "k"
-Sleep 1.2s
+Sleep 600ms
+Space
+Sleep 600ms
+Space
+Sleep 1s
 
-# The menu: one line an item, what it does under them
+# Approve both: the confirm popup, then the answer
+Type "A"
+Sleep 2.5s
 Enter
-Sleep 1.5s
-Type "j"
-Sleep 900ms
-Type "j"
-Sleep 900ms
-Escape
-Sleep 800ms
+Sleep 2.5s
 
-# The preview on the whole screen, and the next pull request in it
+# The next one, read on the whole screen down to its end
 Type "P"
 Sleep 2s
 Type "J"
-Sleep 300ms
+Sleep 250ms
 Type "J"
-Sleep 1.2s
-Type "j"
-Sleep 1.5s
-Escape
-Sleep 1s
-
-# The confirm popup, with its buttons
-Type "k"
-Sleep 800ms
-Type "A"
-Sleep 3.5s
+Sleep 250ms
+Type "J"
+Sleep 250ms
+Type "J"
+Sleep 250ms
+Type "J"
+Sleep 250ms
+Type "J"
+Sleep 2s
 Escape
 Sleep 800ms
 Type "q"
-Sleep 1s
+Sleep 800ms

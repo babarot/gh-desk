@@ -80,7 +80,7 @@ func prs(now time.Time) []pr {
 				p.Requested = []model.Reviewer{me}
 				p.Reviews = []model.Review{{Author: "henry", State: model.ReviewCommented}}
 			}),
-			body: "The charts load once they scroll into view.\n", checks: ok},
+			body: lazyBody, checks: ok},
 
 		{PR: bot(mk("api", 486, "Update module golang.org/x/net to v0.47.0", "renovate", 4, 4, 2, model.CheckSuccess, 40*time.Minute)),
 			body: renovate("golang.org/x/net", "require", "minor", "v0.46.0", "v0.47.0"), files: []string{"go.mod", "go.sum"}, checks: ok,
@@ -176,6 +176,39 @@ func renovate(pkg, typ, update, from, to string) string {
 🚦 **Automerge**: Disabled by config.
 `, pkg, typ, update, from, to, pkg, to)
 }
+
+const lazyBody = `## What
+
+The four charts on the dashboard load once they scroll into view, not all at once when the page opens.
+
+- Each chart waits behind an ` + "`IntersectionObserver`" + `
+- A grey box of the same height holds its place, so nothing jumps
+- The first chart still loads at once: it is in view
+
+## Why
+
+The dashboard took 2.8s to show anything on a phone. Most people look at the first chart and leave.
+
+| Page load | Before | After |
+|-----------|--------|-------|
+| First paint | 2.8s | 1.1s |
+| Script | 410 KB | 160 KB |
+
+` + "```tsx" + `
+const Chart = lazy(() =>
+  import("./Chart"));
+
+<InView fallback={<Box h={240} />}>
+  <Chart data={revenue} />
+</InView>
+` + "```" + `
+
+## Test
+
+- [x] Charts load as the page scrolls
+- [x] The first one shows without scrolling
+- [ ] Safari on an old iPad
+`
 
 const retryBody = `## What
 
