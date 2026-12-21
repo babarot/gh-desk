@@ -23,7 +23,7 @@ It opens the pull requests asked of you, yours, the ones you are involved in, an
 
 Under 80 columns, such as a terminal on a phone held upright (Rex on an iPhone, say), the list packs each pull request into one line and the header shows the tab you are on. Popups take the whole width, the preview can take the whole screen, and a tap does what a key would: on the key line, on the buttons of a popup, and twice on the button that confirms a write.
 
-<img src="docs/narrow.gif" width="360" alt="gh-desk at 52 columns with a made-up organization: the packed list, the menu, the preview on the whole screen, and the popup that confirms an approval">
+<img src="docs/narrow.gif" width="360" alt="gh-desk at 52 columns with a made-up organization: two pull requests selected and approved at once through the confirm popup, then one read on the whole screen">
 
 ## Install
 
