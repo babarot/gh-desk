@@ -70,8 +70,52 @@ func TestDetailsFoldInPane(t *testing.T) {
 	if s := screen(m); strings.Contains(s, "Hidden line.") {
 		t.Errorf("a second click did not close it:\n%s", s)
 	}
+	// A click on what it holds closes it too.
+	mouseAt(m, tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
+	x, y = lineOf(t, m, "Hidden line.")
+	mouseAt(m, tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
+	if s := screen(m); strings.Contains(s, "Hidden line.") || !strings.Contains(s, "▸ Release notes") {
+		t.Errorf("a click on what it holds did not close it:\n%s", s)
+	}
 	// The fold is kept for this pull request only.
 	if _, ok := m.pane.folded["desc/acme/api#12/details/0"]; !ok {
 		t.Errorf("the fold is not kept per pull request: %v", m.pane.folded)
+	}
+}
+
+func TestDetailsClickClosesTheInnermost(t *testing.T) {
+	f := fixture()
+	d := f.details[key("acme", "api", 12)]
+	d.Body = "<details open><summary>Outer</summary>\n\nOuter line.\n<details open><summary>Inner</summary>Inner line.</details>\n</details>"
+	f.details[key("acme", "api", 12)] = d
+	m := start(t, f, keymap.Default())
+	x, y := lineOf(t, m, "Inner line.")
+	mouseAt(m, tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
+	if s := screen(m); strings.Contains(s, "Inner line.") || !strings.Contains(s, "Outer line.") || !strings.Contains(s, "▸ Inner") {
+		t.Fatalf("a click in the inner one did not close it alone:\n%s", s)
+	}
+	x, y = lineOf(t, m, "▸ Inner")
+	mouseAt(m, tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
+	x, y = lineOf(t, m, "Outer line.")
+	mouseAt(m, tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
+	if s := screen(m); strings.Contains(s, "Outer line.") || !strings.Contains(s, "▸ Outer") {
+		t.Errorf("a click in the outer one did not close it:\n%s", s)
+	}
+}
+
+func TestDetailsClickScrollsBackToTheSummary(t *testing.T) {
+	f := fixture()
+	d := f.details[key("acme", "api", 12)]
+	d.Body = "<details open><summary>Long</summary>\n\n" + strings.Repeat("Line.\n\n", 40) + "Last.\n</details>"
+	f.details[key("acme", "api", 12)] = d
+	m := start(t, f, keymap.Default())
+	m.pane.scroll = 30
+	if s := screen(m); strings.Contains(s, "Long") {
+		t.Fatalf("the summary is in sight before the click:\n%s", s)
+	}
+	x, y := lineOf(t, m, "Line.")
+	mouseAt(m, tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
+	if s := screen(m); !strings.Contains(s, "▸ Long") {
+		t.Errorf("the summary is out of sight after the click:\n%s", s)
 	}
 }

@@ -7,9 +7,9 @@ import (
 
 // A <details> in a description or a comment is drawn as its summary, a
 // header that folds as the pane's parts do, with what it holds under it,
-// indented, while it is open. One starts closed unless it was written
-// open, as GitHub shows it, and its fold is kept per pull request. See
-// ADR-139.
+// indented, while it is open; a click on what it holds folds it too. One
+// starts closed unless it was written open, as GitHub shows it, and its
+// fold is kept per pull request. See ADR-139.
 
 // detailsIndent is how far what a <details> holds is indented under its
 // summary.
@@ -108,10 +108,30 @@ func (m *Model) detailsLines(nodes []mdNode, width int, part string) []line {
 			pad := spaces(detailsIndent)
 			for _, l := range kids {
 				l.text = pad + l.text
+				if l.fold == "" && !l.head {
+					l.fold = id
+				}
 				out = append(out, l)
 			}
 		}
 		return out
 	}
 	return draw(nodes, width)
+}
+
+// foldDetails folds the <details> id, from a click on what it holds, and
+// scrolls back to its summary if that is above the pane.
+func (m *Model) foldDetails(id string) {
+	m.pane.folded[id] = !m.pane.folded[id]
+	p, _, ok := m.currentPR()
+	if !ok {
+		return
+	}
+	left, _ := m.descWidths()
+	for i, l := range m.descLines(p, left) {
+		if l.head && l.part == id {
+			m.pane.scroll = min(m.pane.scroll, i)
+			return
+		}
+	}
 }

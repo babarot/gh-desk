@@ -52,6 +52,9 @@ type pane struct {
 	// pane last drew, by its lines, for a click to fold them; links are
 	// the pages a click on each line opens.
 	heads []string
+	// folds are the <details> the pane last drew what they hold on, by
+	// its lines, for a click there to fold them.
+	folds []string
 	links [][]link
 	// bar is where the pane last drew what scrolls, for the scrollbar on
 	// its right edge; the zero value when it draws its own.
@@ -114,6 +117,9 @@ type line struct {
 	file int
 	head bool
 	part string
+	// fold is the innermost <details> the line is in, a click on it
+	// folds; not set on its summary, which is a head.
+	fold string
 	// links are the pages clicks on the line open.
 	links []link
 }
