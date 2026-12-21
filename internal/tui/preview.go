@@ -52,6 +52,9 @@ type pane struct {
 	// pane last drew, by its lines, for a click to fold them; links are
 	// the pages a click on each line opens.
 	heads []string
+	// folds are the <details> the pane last drew what they hold on, by
+	// its lines, for a click there to fold them.
+	folds []string
 	links [][]link
 	// bar is where the pane last drew what scrolls, for the scrollbar on
 	// its right edge; the zero value when it draws its own.
@@ -114,6 +117,9 @@ type line struct {
 	file int
 	head bool
 	part string
+	// fold is the innermost <details> the line is in, a click on it
+	// folds; not set on its summary, which is a head.
+	fold string
 	// links are the pages clicks on the line open.
 	links []link
 }
@@ -410,8 +416,9 @@ var (
 // text. It is drawn from its Markdown, its HTML turned into Markdown, or,
 // when the config asks for it as written, HTML comments and some tags go,
 // headings stand out and prose wraps at the edge, while tables and code
-// blocks are cut instead, as wrapping would break their columns.
-func (m *Model) bodyLines(body string, width int) []line {
+// blocks are cut instead, as wrapping would break their columns. part
+// names the body for the folds of its <details>; see detailsLines.
+func (m *Model) bodyLines(body string, width int, part string) []line {
 	if strings.TrimSpace(body) == "" {
 		return []line{{text: m.st.dim.Render("no description")}}
 	}
@@ -419,7 +426,7 @@ func (m *Model) bodyLines(body string, width int) []line {
 	width = max(width, 10)
 	if !m.set.PlainDescription {
 		body = zeroWidth.Replace(mdLinkRe.ReplaceAllString(htmlToMarkdown(body), "$1"))
-		return m.markdownLines(strings.TrimRight(body, " \t\n"), width)
+		return m.detailsLines(detailsTree(strings.TrimRight(body, " \t\n")), width, part)
 	}
 	body = htmlTag.ReplaceAllString(htmlComment.ReplaceAllString(body, ""), "")
 	body = zeroWidth.Replace(mdLinkRe.ReplaceAllString(body, "$1"))

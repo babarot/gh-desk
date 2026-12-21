@@ -223,8 +223,9 @@ func (m *Model) listClick(x, y int, prev *armed) tea.Cmd {
 		m.dragging = !m.pane.full
 		return nil
 	}
-	// A click on a file tab of the diff shows it, and one on the header
-	// of a part, or of a file of the diff, folds it.
+	// A click on a file tab of the diff shows it; one on the header of a
+	// part, or of a file of the diff, folds it, and one on what an open
+	// <details> holds folds that.
 	if top := m.paneTop(l); l.pane > 0 && y > top {
 		if m.claudeOpen {
 			return nil
@@ -238,6 +239,10 @@ func (m *Model) listClick(x, y int, prev *armed) tea.Cmd {
 		if m.pane.mode == paneDiff && r == m.pane.tabRow {
 			// The pane's border and a space come before its lines.
 			m.clickFileTab(x - 2)
+			return nil
+		}
+		if m.pane.mode == paneOverview && r < len(m.pane.folds) && m.pane.folds[r] != "" {
+			m.foldDetails(m.pane.folds[r])
 			return nil
 		}
 		if r < len(m.pane.heads) && m.pane.heads[r] != "" {

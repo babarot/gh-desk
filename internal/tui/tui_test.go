@@ -2101,7 +2101,7 @@ func TestDescriptionWraps(t *testing.T) {
 	code := strings.Repeat("x", 40)
 	body := prose + "\n" + table + "\n```\n" + code + "\n```"
 	var got []string
-	for _, l := range m.bodyLines(body, 30) {
+	for _, l := range m.bodyLines(body, 30, "") {
 		got = append(got, ansi.Strip(l.text))
 	}
 	var wrapped string

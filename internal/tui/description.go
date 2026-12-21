@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 
 	"charm.land/lipgloss/v2"
@@ -70,6 +71,7 @@ func (m *Model) descPane(p model.PR, n *model.Notification, height int) []string
 	bar := track{row: len(top), room: rest, first: m.pane.scroll, total: len(ls)}
 	m.pane.tabRow, m.pane.tabs = -1, nil
 	m.pane.heads = make([]string, len(top), height)
+	m.pane.folds = make([]string, len(top), height)
 	m.pane.links = append(make([][]link, 0, height), topLinks...)
 	for _, l := range shown {
 		top = append(top, l.text)
@@ -78,6 +80,7 @@ func (m *Model) descPane(p model.PR, n *model.Notification, height int) []string
 			part = l.part
 		}
 		m.pane.heads = append(m.pane.heads, part)
+		m.pane.folds = append(m.pane.folds, l.fold)
 		m.pane.links = append(m.pane.links, l.links)
 	}
 	if right == 0 {
@@ -168,7 +171,7 @@ func (m *Model) descLines(p model.PR, width int) []line {
 	end := func() { out = append(out, line{text: st.border.Render("╵")}) }
 	indent := func(ls []line, by string) {
 		for _, l := range ls {
-			out = append(out, line{text: gutter + by + l.text})
+			out = append(out, line{text: gutter + by + l.text, head: l.head, part: l.part, fold: l.fold})
 		}
 	}
 	d := m.cache.details[p.Key]
@@ -179,7 +182,7 @@ func (m *Model) descLines(p model.PR, width int) []line {
 		case d.err != nil:
 			out = append(out, line{text: gutter + m.errText(d.err)})
 		default:
-			indent(m.bodyLines(d.val.Body, width-2), "")
+			indent(m.bodyLines(d.val.Body, width-2, "desc/"+p.Key.String()), "")
 		}
 		end()
 	}
@@ -223,7 +226,7 @@ func (m *Model) descLines(p model.PR, width int) []line {
 					s += "  " + st.dim.Render(shortAge(m.set.Now().Sub(c.Created))+" ago")
 				}
 				out = append(out, line{text: s, links: links})
-				indent(m.bodyLines(c.Body, width-4), "  ")
+				indent(m.bodyLines(c.Body, width-4, "comment/"+p.Key.String()+"/"+strconv.Itoa(i)), "  ")
 			}
 			end()
 		}

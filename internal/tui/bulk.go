@@ -697,7 +697,7 @@ func (m *Model) renderBulk() []string {
 		lines = append(lines, "")
 	}
 	if body := b.review.Body; body != "" {
-		lines = append(lines, bodyLines(st, body, inner)...)
+		lines = append(lines, bodyExcerpt(st, body, inner)...)
 		lines = append(lines, "")
 	}
 	if b.err != nil {

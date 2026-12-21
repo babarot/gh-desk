@@ -18,7 +18,7 @@ func TestMarkdownLines(t *testing.T) {
 		"- retry up to five times, waiting twice as long each time\n- [x] tests pass\n- [ ] tried on staging\n\n" +
 		"> quoted\n\n```go\nwait := time.Second\n```\n\n| code | retry |\n|---|---|\n| 502 | yes |\n| 404 | no |"
 	var got []string
-	for _, l := range m.bodyLines(body, 30) {
+	for _, l := range m.bodyLines(body, 30, "") {
 		got = append(got, ansi.Strip(l.text))
 	}
 	want := []string{
@@ -107,7 +107,7 @@ func TestTableNarrowsItsWidestColumn(t *testing.T) {
 func TestPlainDescriptionIsAsWritten(t *testing.T) {
 	m := start(t, fixture(), keymap.Default())
 	m.set.PlainDescription = true
-	got := ansi.Strip(m.bodyLines("## Why\n- [x] `go test`", 40)[1].text)
+	got := ansi.Strip(m.bodyLines("## Why\n- [x] `go test`", 40, "")[1].text)
 	if got != "- [x] `go test`" {
 		t.Errorf("line = %q, want it as written", got)
 	}
@@ -389,7 +389,7 @@ func TestShortcodesAreDrawnAsEmoji(t *testing.T) {
 			t.Errorf("%q:\n%s\nwant:\n%s", tc.body, strings.Join(got, "\n"), tc.want)
 		}
 	}
-	got := ansi.Strip(m.bodyLines("```\n:smile:\n```", 40)[0].text)
+	got := ansi.Strip(m.bodyLines("```\n:smile:\n```", 40, "")[0].text)
 	if !strings.Contains(got, ":smile:") {
 		t.Errorf("code block line = %q, want the shortcode as written", got)
 	}

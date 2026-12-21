@@ -279,19 +279,21 @@ func (m *Model) renderCompose() ([]string, int) {
 	return box(st, title, lines, composeWidth(m.width)), at
 }
 
-// confirmBodyLines is how much of a comment or a review a confirm popup
-// shows; the rest was read where it was written.
-const confirmBodyLines = 6
+// bodyExcerptMaxLines is how many lines of a comment or a review a confirm
+// popup shows, counted after wrapping and without the "…" line; the rest
+// was read where it was written.
+const bodyExcerptMaxLines = 6
 
-// bodyLines are the first lines of a comment or a review, made safe and
-// wrapped to width.
-func bodyLines(st styles, body string, width int) []string {
+// bodyExcerpt is the start of a comment or a review for a confirm popup:
+// made safe and wrapped to width, not drawn as Markdown, as many lines as
+// bodyExcerptMaxLines, then "…" if there is more.
+func bodyExcerpt(st styles, body string, width int) []string {
 	var out []string
 	for l := range strings.SplitSeq(body, "\n") {
 		out = append(out, hang("  ", st.sub0.Render(safeLine(l)), width)...)
 	}
-	if len(out) > confirmBodyLines {
-		out = append(out[:confirmBodyLines], st.dim.Render("  …"))
+	if len(out) > bodyExcerptMaxLines {
+		out = append(out[:bodyExcerptMaxLines], st.dim.Render("  …"))
 	}
 	return out
 }
