@@ -1,6 +1,11 @@
 package diff
 
-import "testing"
+import (
+	"slices"
+	"strings"
+	"testing"
+	"time"
+)
 
 func TestInline(t *testing.T) {
 	marked := func(s string, spans []Span) []string {
@@ -37,6 +42,28 @@ func TestInline(t *testing.T) {
 		if got := marked(c.new, n); !equal(got, c.newMarks) {
 			t.Errorf("%q -> %q: new marks %q, want %q", c.old, c.new, got, c.newMarks)
 		}
+	}
+}
+
+// A long line with much added at its end leaves nothing of the old line to
+// compare, so maxInlineCells does not stop it: finding the spans must take
+// time in proportion to the line. When it took the square of the words,
+// these lines took more than a minute.
+func TestInlineLongLine(t *testing.T) {
+	const n = 256 << 10
+	old := strings.Repeat("a,", n)
+	added := old + strings.Repeat("b,", n)
+
+	start := time.Now()
+	o, got := Inline(old, added)
+	if took := time.Since(start); took > 10*time.Second {
+		t.Errorf("took %v", took)
+	}
+	if len(o) != 0 {
+		t.Errorf("old spans %v, want none", o)
+	}
+	if want := []Span{{len(old), len(added)}}; !slices.Equal(got, want) {
+		t.Errorf("new spans %v, want %v", got, want)
 	}
 }
 
