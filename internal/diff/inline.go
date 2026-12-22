@@ -2,6 +2,7 @@ package diff
 
 import (
 	"slices"
+	"strings"
 	"unicode"
 	"unicode/utf8"
 )
@@ -143,33 +144,29 @@ func lcs(a, b []word) (keepA, keepB []bool) {
 // them are taken in, so that "a b" replaced reads as one change.
 func spans(ws []word, keep []bool) []Span {
 	var out []Span
-	for i := range ws {
+	next := 0 // the word after the last span
+	for i, w := range ws {
 		if keep[i] {
 			continue
 		}
-		start, end := ws[i].start, ws[i].start+len(ws[i].text)
-		if k := len(out) - 1; k >= 0 && onlySpaces(ws, keep, out[k].End, start) {
+		end := w.start + len(w.text)
+		// Only the words since the last span are looked at, so that a
+		// long line takes time in proportion to its words
+		if k := len(out) - 1; k >= 0 && onlySpaces(ws[next:i]) {
 			out[k].End = end
 		} else {
-			out = append(out, Span{start, end})
+			out = append(out, Span{w.start, end})
 		}
+		next = i + 1
 	}
 	return out
 }
 
-// onlySpaces tells whether the words from byte from to byte to are all
-// spaces.
-func onlySpaces(ws []word, keep []bool, from, to int) bool {
-	for i, w := range ws {
-		if w.start >= from && w.start < to {
-			if !keep[i] {
-				continue
-			}
-			for _, r := range w.text {
-				if !unicode.IsSpace(r) {
-					return false
-				}
-			}
+// onlySpaces tells whether the words are all spaces.
+func onlySpaces(ws []word) bool {
+	for _, w := range ws {
+		if strings.TrimSpace(w.text) != "" {
+			return false
 		}
 	}
 	return true
