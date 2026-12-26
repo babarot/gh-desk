@@ -44,7 +44,7 @@ L9 23-24 fg=#96bfff
 L9 25-54 fg=#d0d6e8 bold
 L9 55-107 fg=#96bfff
 L10 23-24 fg=#96bfff
-L10 25-105 fg=c7 bg=c0
+L10 25-26 fg=#d0d6e8
 L10 106-107 fg=#96bfff
 L11 23-107 fg=#96bfff
 L12 23-24 fg=#96bfff

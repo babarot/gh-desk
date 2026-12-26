@@ -217,11 +217,6 @@ func (m *Model) openSearch(sp **search, in *textarea.Model, list []askbox.Entry)
 	ta.ShowLineNumbers = false
 	ta.SetHeight(1)
 	ta.SetWidth(in.Width())
-	// The hit chosen is drawn on a band, so the text box has none of its
-	// own: one band on the box draws the eye to where the choice is.
-	ss := ta.Styles()
-	ss.Focused.CursorLine = ss.Focused.CursorLine.UnsetBackground()
-	ta.SetStyles(ss)
 	in.Blur()
 	*sp = &search{input: ta}
 	return (*sp).input.Focus()

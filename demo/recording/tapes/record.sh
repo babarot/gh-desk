@@ -27,6 +27,8 @@ if [[ ${#names[@]} -eq 0 ]]; then
   done
 fi
 for name in "${names[@]}"; do
-  cp "$dir/$name.gif" "$root/docs/$name.gif"
-  echo "docs/$name.gif"
+  for gif in "$name.gif" "$name-light.gif"; do
+    cp "$dir/$gif" "$root/docs/$gif"
+    echo "docs/$gif"
+  done
 done

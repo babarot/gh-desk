@@ -3,6 +3,7 @@
 /dist/
 coverage.out
 /demo/recording/tapes/.gh-desk-demo
+/demo/recording/tapes/.*-light.tape
 /demo/recording/tapes/*.mp4
 /demo/recording/tapes/*.gif
 /site/

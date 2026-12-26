@@ -41,7 +41,7 @@ description = "Check the dependencies and the standard library for known vulnera
 run = "go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 ./..."
 
 [tasks.demo]
-description = "Record the demos with VHS in Docker into docs/demo.gif and docs/narrow.gif: mise run demo [TAPE ...]"
+description = "Record the demos with VHS in Docker into docs/NAME.gif and docs/NAME-light.gif: mise run demo [TAPE ...]"
 file = "demo/recording/tapes/record.sh"
 
 [tasks."site:build"]

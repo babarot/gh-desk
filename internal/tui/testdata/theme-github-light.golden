@@ -90,18 +90,18 @@ L27 15-102 fg=#d0d7de
 L27 129-130 fg=#0969da
 L28 0-1 fg=#0969da
 L28 2-3 fg=#d0d7de
-L28 4-6 fg=c7 bg=c255
-L28 6-100 fg=c240 bg=c255
+L28 4-5 fg=#424a53
+L28 6-16 fg=#8c959f
 L28 101-102 fg=#d0d7de
 L28 129-130 fg=#0969da
 L29 0-1 fg=#0969da
 L29 2-3 fg=#d0d7de
-L29 4-5 fg=c7
+L29 4-5 fg=#424a53
 L29 101-102 fg=#d0d7de
 L29 129-130 fg=#0969da
 L30 0-1 fg=#0969da
 L30 2-3 fg=#d0d7de
-L30 4-5 fg=c7
+L30 4-5 fg=#424a53
 L30 101-102 fg=#d0d7de
 L30 129-130 fg=#0969da
 L31 0-1 fg=#0969da
