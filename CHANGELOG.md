@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.24.0](https://github.com/babarot/gh-desk/compare/v0.23.0...v0.24.0) - 2026-12-26
+
+### New Features
+- Fold a details in a description or a comment by @babarot in https://github.com/babarot/gh-desk/pull/196
+### Bug fixes
+- Fix slow marking of changed words in long lines by @babarot in https://github.com/babarot/gh-desk/pull/197
+
 ## [v0.23.0](https://github.com/babarot/gh-desk/compare/v0.22.0...v0.23.0) - 2026-12-20
 
 ### New Features
