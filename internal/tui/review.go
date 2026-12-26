@@ -316,14 +316,31 @@ func short(oid string) string {
 
 // box draws lines in a rounded frame w wide, with title on its top edge.
 // newInput is a text box that leaves the cursor to the terminal, so an
-// input method shows the text being composed where it goes. Its colors are
-// those for the background st's theme is for: the box's own are for a dark
-// one, and on a light one they drew the line being typed in dark on black.
+// input method shows the text being composed where it goes.
 func newInput(st styles) textarea.Model {
 	ta := textarea.New()
-	ta.SetStyles(textarea.DefaultStyles(st.p.dark))
+	ta.SetStyles(inputStyles(st))
 	ta.SetVirtualCursor(false)
 	return ta
+}
+
+// inputStyles are a text box's colors, all from st's theme: the text area's
+// own are the terminal's numbered colors, whose placeholder reads as typed
+// text on a light background. The line of the cursor has no background, as
+// the cursor shows where it is.
+func inputStyles(st styles) textarea.Styles {
+	ss := textarea.DefaultStyles(st.p.dark)
+	ss.Focused = textarea.StyleState{
+		Text: st.text, Placeholder: st.dim, Prompt: st.sub1,
+		LineNumber: st.dim, CursorLineNumber: st.muted,
+		// The ~ of the lines past the end is barely there
+		EndOfBuffer: lipgloss.NewStyle().Foreground(st.p.surface0),
+		Selection:   lipgloss.NewStyle().Background(st.p.surface1),
+	}
+	ss.Blurred = ss.Focused
+	ss.Blurred.Text, ss.Blurred.Prompt = st.muted, st.dim
+	ss.Cursor.Color = st.p.text
+	return ss
 }
 
 // boxTop is the top edge of a popup's box, w wide, with title on its left
