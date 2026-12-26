@@ -15,7 +15,10 @@ It opens the pull requests asked of you, yours, the ones you are involved in, an
 - Claude, read-only in a worktree of the pull request, to ask about it, draft a review, or read the release notes of the updates before they are merged
 - the lists kept from the last launch, shown at once and then read again
 
-![gh-desk with a made-up organization: a question to Claude about a pull request, and the dependency updates approved and merged together](docs/demo.gif)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/demo-light.gif">
+  <img src="docs/demo.gif" alt="gh-desk with a made-up organization: a question to Claude about a pull request, and the dependency updates approved and merged together">
+</picture>
 
 [babarot.me/gh-desk](https://babarot.me/gh-desk/) shows what it does, and [the playground](https://babarot.me/gh-desk/play/) runs it in your browser, against a made-up GitHub. The [docs](https://babarot.me/gh-desk/docs/) explain the rest: what gh-desk aims for, how to use it, and every setting and key.
 
@@ -23,7 +26,10 @@ It opens the pull requests asked of you, yours, the ones you are involved in, an
 
 Under 80 columns, such as a terminal on a phone held upright (Rex on an iPhone, say), the list packs each pull request into one line and the header shows the tab you are on. Popups take the whole width, the preview can take the whole screen, and a tap does what a key would: on the key line, on the buttons of a popup, and twice on the button that confirms a write.
 
-<img src="docs/narrow.gif" width="360" alt="gh-desk at 52 columns with a made-up organization: two pull requests selected and approved at once through the confirm popup, then one read on the whole screen">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/narrow-light.gif">
+  <img src="docs/narrow.gif" width="360" alt="gh-desk at 52 columns with a made-up organization: two pull requests selected and approved at once through the confirm popup, then one read on the whole screen">
+</picture>
 
 ## Install
 
@@ -111,7 +117,7 @@ Each follows its `XDG_*_HOME` when set.
 ```sh
 mise run test    # the tests, with the race detector
 mise run lint    # golangci-lint
-mise run demo    # record docs/demo.gif and docs/narrow.gif with VHS in Docker
+mise run demo    # record the GIFs above, dark and light, with VHS in Docker
 ```
 
 [docs/architecture.md](docs/architecture.md) shows how the packages are layered, and [docs/adr](docs/adr) the decisions behind them.
